@@ -10,7 +10,9 @@ import { runDialogue, applyEffects } from './story/runner.js';
 import { dialogue } from './data/dialogue.js';
 import { objects, goals } from './data/objects.js';
 import { buildWorld } from './world/square.js';
-import { buildNight } from './world/night.js';
+import { buildStation } from './world/station.js';
+import { makeSpirit } from './world/spirit.js';
+import { buildNight, bake } from './world/night.js';
 import { buildActors } from './world/actors.js';
 import { movePlayer } from './world/player.js';
 import { makeCamera } from './world/camera.js';
@@ -20,26 +22,36 @@ import { ui } from './ui/hud.js';
 import { sound } from './sound.js';
 
 const $ = id => document.getElementById(id);
-const scene = new THREE.Scene(), W = buildWorld(scene), night = buildNight(scene, W), actors = buildActors(scene), { cast, you } = actors;
-const eye = makeCamera(W.solids, cast), view = makeRenderer($('view'), scene, eye.cam);
+const scene = new THREE.Scene(), square = new THREE.Group(), inside = new THREE.Group(); scene.add(square, inside);
+const W = buildWorld(square, scene), night = buildNight(square, W), actors = buildActors(scene), { cast, you } = actors;
+const spirit = makeSpirit(scene, id => talk(id, spirit.person), text => ui.call('Milo', text)); cast.spirit = spirit.person;
+// The station is built the first time somebody walks in.
+let built = null; const station = () => built ||= buildStation(inside, W, bake);
+const here = () => getState().place === 'station' ? station() : W;
+const eye = makeCamera(() => here().solids, cast), view = makeRenderer($('view'), scene, eye.cam);
 let pace = 'normal', target = null, stride = 0;
 
 // Show the part of the night that the story has reached: 1 is before midnight, 2 is seven past.
 function applyPart() {
-  const s = getState(), midnight = s.part === 2, mood = midnight ? 'miracle' : 'night';
+  const s = getState(), indoors = s.place === 'station', midnight = s.part === 2, mood = midnight ? 'miracle' : 'night';
   W.setMood(mood); sound.mood(mood); W.setTime(midnight ? 0 : 23, midnight ? 7 : 58); W.lights.visible = midnight; night.violin.visible = !midnight;
   W.ambulance.position.x = midnight ? night.GAP + 0.4 : 60; W.ambulance.userData.siren = W.engine.userData.siren = midnight;
-  night.setGap(midnight ? { opened: 1.9, pushed: 0.9 }[s.flags.wall] || 0 : 0, true); actors.place(s);
+  night.setGap(midnight ? { opened: 1.9, pushed: 0.9 }[s.flags.wall] || 0 : 0, true); actors.place(s); night.risen = !!s.flags.track15; spirit.place(s);
+  square.visible = !indoors; inside.visible = indoors;
+  if (indoors) { station().enter(scene); if (s.flags.fifteen) station().openWall(true); else station().closeWall(); }
 }
-function arrive() { you.path = null; you.pose = 'stand'; you.root.position.set(0, 0, 10.2); you.root.rotation.y = Math.PI; eye.state.yaw = 0.62; eye.state.pitch = 0.1; }
+const ARRIVALS = { start: [0, 10.2, Math.PI, 0.62], doors: [0, 10.6, Math.PI, 0.3], station: [0, 15.6, Math.PI, 0.12] }; // x, z, direction, camera
+function arrive(at = 'start') { const [x, z, face, yaw] = ARRIVALS[at]; you.path = null; you.pose = 'stand'; you.root.position.set(x, 0, z); you.root.rotation.y = face; eye.state.yaw = yaw; eye.state.pitch = 0.1; }
 const refresh = () => { const s = getState(); ui.goal(first(goals, s).text); ui.bag(s); };
 onChange(what => { refresh(); if (what.word) { sound.word(); ui.note('New word learned'); } });
 
-const cues = makeCues({ W, night, actors, sound, ui, applyPart, endGame() { ui.ending(getState()); setMode('end'); } });
-const cue = async name => { if (!cues[name]) return console.warn(`Cue "${name}" is missing`); await cues[name](); };
+const cues = makeCues({ W, night, spirit, station, actors, sound, ui, applyPart, arrive, endGame() { ui.ending(getState()); setMode('end'); } });
+let busy = false; // true while the world changes, so nobody walks or presses twice
+const cue = async name => { if (!cues[name]) return console.warn(`Cue "${name}" is missing`); if (busy) return; busy = true; await cues[name](); busy = false; };
 
 // Conversations
 async function talk(id, partner) {
+  if (getMode() !== 'explore') return;
   setMode('dialogue'); ui.hush(); $('notes').replaceChildren(); ui.prompt(null);
   const p = partner.root.position, d = Math.max(1.5, Math.hypot(you.root.position.x - p.x, you.root.position.z - p.z)); you.turnTo(Math.atan2(p.x - you.root.position.x, p.z - you.root.position.z), 1); you.lookAt = p; you.speed = 0;
   const names = { voice: 'The voice on the phone', story: '' }, nameOf = who => names[who] ?? cast[who]?.data.name ?? who, fill = text => text.replaceAll('[name]', getState().flags.name || 'you');
@@ -50,6 +62,7 @@ async function talk(id, partner) {
     async choose(options, node) { const i = await ui.choose(options, node.timed ? config.choiceSeconds * config.choicePace[pace] : Infinity, node.urgent); for (const c of Object.values(cast)) c.talking = false; return i; },
     cue: async name => { ui.quiet(); await cue(name); }, note: ui.note,
   });
+  const next = spirit.heading; if (next) you.turnTo(Math.atan2(next[0] - you.root.position.x, next[1] - you.root.position.z), 1); // he leaves at once, so look his way
   ui.quiet(); you.lookAt = null; you.pose = 'stand'; eye.release(); eye.state.yaw = you.root.rotation.y + Math.PI + 0.3; setMode('explore');
 }
 
@@ -58,7 +71,7 @@ const v = new THREE.Vector3();
 function reachable() {
   const s = getState(), list = [];
   for (const p of Object.values(cast)) if (p !== you && p.root.visible && p.data.talk) { p.head.getWorldPosition(v); list.push({ person: p, name: p.data.name, at: new THREE.Vector3(v.x, v.y + 0.42, v.z), reach: p.data.reach || config.reach }); }
-  for (const o of objects) if (holds(o.if, s)) { const at = new THREE.Vector3(...o.at); if (o.follow) at.copy((W[o.follow] || night[o.follow]).position).y += 0.35; list.push({ object: o, name: o.name, at, reach: config.reach, look: first(o.look, s), use: first(o.use, s) }); }
+  for (const o of objects) if ((o.place || 'square') === s.place && holds(o.if, s)) { const at = new THREE.Vector3(...o.at); if (o.follow) at.copy((W[o.follow] || night[o.follow]).position).y += 0.35; list.push({ object: o, name: o.name, at, reach: config.reach, look: first(o.look, s), use: first(o.use, s) }); }
   return list;
 }
 function findTarget() {
@@ -71,7 +84,7 @@ function findTarget() {
   target = best; ui.dots(dots.filter(q => q.o !== best?.name)); ui.prompt(best && { name: best.name, x: best.x, y: best.y, look: best.look && 'Look', use: best.person ? 'Talk' : best.use?.label });
 }
 function interact(kind) {
-  if (!target) return;
+  if (!target || busy) return;
   if (target.person) { if (kind === 'use') talk(first(target.person.data.talk, getState()).start, target.person); return; }
   const a = target[kind] || (kind === 'use' ? target.look : null); if (!a) return;
   if (a.say) ui.think(a.say); applyEffects(a); if (a.cue) cue(a.cue);
@@ -97,8 +110,9 @@ function step(dt) {
   const mode = getMode();
   if (mode !== 'paused') {
     advance(dt); ui.tickTimer(dt);
-    if (mode === 'explore') { movePlayer(you, eye.state.yaw, dt, W.solids, cast); stride += you.speed * dt; if (stride > 0.85) { stride = 0; sound.step(); } } else if (!you.path) you.speed = 0;
-    actors.update(dt, time()); W.tick(dt, time(), you.root.position); night.tick(dt, time()); eye.update(you, dt, time()); eye.cam.updateMatrixWorld();
+    if (mode === 'explore') { if (!busy) movePlayer(you, eye.state.yaw, dt, here(), cast); stride += you.speed * dt; if (stride > 0.85) { stride = 0; sound.step(); } } else if (!you.path) you.speed = 0;
+    actors.update(dt, time()); if (here() === W) { W.tick(dt, time(), you.root.position); night.tick(dt, time()); } else here().tick(dt, time(), you.root.position);
+    spirit.update(dt, time(), you, getState(), mode === 'explore' && !busy); eye.update(you, dt, time()); eye.cam.updateMatrixWorld();
     if (mode === 'explore') findTarget(); else { ui.dots([]); ui.prompt(null); }
     sound.tick();
   }
@@ -109,10 +123,10 @@ document.fonts?.load('700 20px "Barlow Condensed"').catch(() => console.warn('Si
 // Keep a running game alive when a new version of the page arrives.
 const hot = window.claude?.hot;
 hot?.snapshot?.(() => ({ state: getState(), started: getMode() !== 'title' }));
-hot?.ready?.(d => { if (d?.started && loadState(d.state)) { applyPart(); arrive(); eye.release(); setMode('explore'); } });
+hot?.ready?.(d => { if (d?.started && loadState(d.state)) { applyPart(); arrive(getState().place === 'station' ? 'station' : 'start'); eye.release(); setMode('explore'); } });
 
 let last = performance.now(), running = true;
 function frame(now) { if (running) { const raw = (now - last) / 1000, dt = Math.min(raw, config.maxFrame); last = now; step(dt); view.render(raw < 0.5 ? raw : 0); } requestAnimationFrame(frame); }
 requestAnimationFrame(frame);
 // For the browser console and the tests: look inside, or step the game by hand.
-window.game = { getState, getMode, step, view, eye, cast, you, W, night, stop() { running = false; }, go() { running = true; last = performance.now(); }, get target() { return target; } };
+window.game = { show: applyPart, getState, getMode, step, view, eye, cast, you, W, night, spirit, station, stop() { running = false; }, go() { running = true; last = performance.now(); }, get target() { return target; } };

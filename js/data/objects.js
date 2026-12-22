@@ -5,8 +5,8 @@ const MIDNIGHT = { part: 2 }, scream = { flag: 'scream' };
 
 export const objects = [
   { id: 'sign', name: 'Yellow sign', at: [-5.6, 2.1, 9.2], look: [{ if: { word: 'platz' }, say: 'Platz. Space. Get out of the way. Useful.' }, { say: ['RETTUNGSWEG. PLATZ MACHEN! A drawing of a crowd splitting in two to let a vehicle through.', 'Platz. Space. Get out of the way. I copy it into my notebook. Useful.'], learn: 'platz' }] },
-  { id: 'door', name: 'Station doors', at: [0, 1.7, 13.4], look: [{ if: MIDNIGHT, say: 'Behind the glass, one light is moving. Somebody is washing the clock.' }, { if: { word: 'ausgang' }, say: 'Ausgang. The way out. From this side it is the way in.' }, { say: 'Ausgang. Every sign in the hall said it, so I followed the word until I felt air.', learn: 'ausgang' }],
-    use: [{ if: [MIDNIGHT, { flag: 'track15' }], label: 'Go inside', cue: 'goInside' }] },
+  { id: 'door', name: 'Station doors', at: [0, 1.7, 13.4], look: [{ if: MIDNIGHT, say: 'Behind the glass, everything has stopped. Only his light is moving.' }, { if: { word: 'ausgang' }, say: 'Ausgang. The way out. From this side it is the way in.' }, { say: 'Ausgang. Every sign in the hall said it, so I followed the word until I felt air.', learn: 'ausgang' }],
+    use: [{ if: [MIDNIGHT, { flag: 'track15' }], label: 'Follow him inside', set: { inside: true }, cue: 'goInside' }] },
   { id: 'pillar', name: 'Red pillar', at: [4.6, 1.7, 0.6], look: [{ if: { word: 'notruf' }, say: 'Notruf, 112. Not, need. Ruf, call. A need that calls.' }, { say: 'Notruf. One, one, two. Under it, small print: say where you are, and what happened.', learn: 'notruf' }] },
   { id: 'map', name: 'City map', at: [-3.4, 1.8, 3.4], look: [{ say: ['You are here. It says so, with a red dot.', 'I put my finger on it. First time today I’ve been sure of anything.'], learn: 'stadtplan' }] },
   { id: 'cup', name: 'Paper cup', at: [6, 0.4, 8.8], look: [{ say: 'Eleven cents and a button. I haven’t given him anything yet.' }] },
@@ -14,14 +14,26 @@ export const objects = [
   { id: 'guitar', name: 'Guitar', at: [-10.2, 1.1, -4.1], look: [{ say: 'Four strings left out of six. Somebody has tuned the rest around the gap.' }], use: [{ label: 'Play a little', cue: 'strum' }] },
   { id: 'ball', name: 'Football', follow: 'ball', at: [8.3, 0.5, -6.6], look: [{ say: 'Half flat. The same ball as at home. Exactly the same.' }], use: [{ if: { part: 1 }, label: 'Kick it', cue: 'kickBall' }] },
   { id: 'rain', name: 'Frozen rain', at: [-4.6, 1.5, -2.6], if: MIDNIGHT, look: [{ say: 'I can move the drops with a finger. I push three together. They become one, and stay there.' }] },
-  { id: 'breath', name: 'Milo’s white breath', at: [-9.45, 0.9, 0.9], if: MIDNIGHT, look: [{ say: 'It is shaped a little like a bird. I walk around it very carefully.' }] },
+  { id: 'breath', name: 'Milo’s white breath', at: [-9.45, 0.9, 0.9], if: [MIDNIGHT, { flag: 'track15', not: true }], look: [{ say: 'It is shaped a little like a bird. I walk around it very carefully.' }] },
+
+  // Inside the station
+  { id: 'exit', place: 'station', name: 'Doors to the square', at: [0, 1.7, 18.9], look: [{ say: 'Outside, the rain is still hanging where we left it.' }], use: [{ label: 'Go back out', cue: 'goOutside' }] },
+  { id: 'coffee', place: 'station', name: 'Falling coffee', at: [1.15, 1.1, 7.3], look: [{ say: 'It left her hand and never landed. Every drop has the whole hall in it, upside down.' }] },
+  { id: 'clock14', place: 'station', name: 'Hall clock', at: [0, 2.4, 0.5], look: [{ say: 'Seven past. The second hand is trembling, like someone holding their breath.' }] },
+  { id: 'train14', place: 'station', name: 'Train on track 14', at: [4.4, 1.5, -2.5], look: [{ say: 'It never finished arriving. In the window, a man is stopped in the middle of a yawn.' }] },
+  { id: 'flowers15', place: 'station', name: 'White flowers', at: [3.9, 0.5, -25], if: { flag: 'fifteen' }, look: [{ say: 'They lean very slightly towards the train.' }] },
+  { id: 'edge', place: 'station', name: 'Edge of the platform', at: [-4.2, 1, -30.5], if: { flag: 'fifteen' }, look: [{ say: 'There should be a track here. There are lights instead, a long way down.' }] },
+  { id: 'door15', place: 'station', name: 'The lit door', at: [4.6, 1.7, -35.4], if: { flag: 'goodbye' }, look: [{ say: 'Marseille. Tema. Marseille. Tema. My reflection is sitting inside already. The seat across from it is empty.' }], use: [{ label: 'Step closer', cue: 'reachTrain' }] },
 ];
 
 export const words = { platz: ['Platz', 'space, make way'], ausgang: ['Ausgang', 'exit'], notruf: ['Notruf', 'emergency call'], stadtplan: ['Stadtplan', 'city map'], wache: ['Wache', 'police station'] };
 
 // The line in the corner. The first one that holds is shown.
 export const goals = [
-  { if: [MIDNIGHT, { flag: 'track15' }], text: 'It is 00:07 everywhere. Look around, then go through the station doors.' },
+  { if: { flag: 'goodbye' }, text: 'Track fifteen. Go to the lit door of the train.' },
+  { if: { flag: 'fifteen' }, text: 'There is a platform where there was a wall. Follow Milo.' },
+  { if: { place: 'station' }, text: 'Follow Milo’s spirit through the hall. He won’t wait.' },
+  { if: [MIDNIGHT, { flag: 'track15' }], text: 'Follow Milo’s spirit. He won’t wait. His lights stay on the ground.' },
   { if: MIDNIGHT, text: 'It is 00:07, and it stays 00:07. Talk to Elster.' },
   { if: scream, text: 'Somebody is screaming a name, between the two bicycles. Go to her.' },
   { text: 'Your first night. One kiosk still has a lamp burning, on the left. Go and ask.' },
@@ -37,5 +49,6 @@ export const recap = [
   { if: { flag: 'cpr', is: 'no' }, text: 'Sommer’s arms had to last.' },
   { if: { flag: 'wall', is: 'opened' }, text: 'The red wall opened, and Kalle woke up at seven past.' },
   { if: { flag: 'wall', is: 'pushed' }, text: 'You made a gap with your own face.' },
+  { if: { flag: 'fifteen' }, text: 'You followed Milo’s spirit through a wall.' },
   { if: { flag: 'wall', is: 'alone' }, text: 'Derya went in alone.' },
 ];

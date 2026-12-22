@@ -8,7 +8,7 @@ const MIDNIGHT = { part: 2 }, scream = { flag: 'scream' };
 export const hero = { skin: '#a8714c', hair: '#2a2033', style: 'curls', coat: '#eeb03c', legs: '#3d5488', shoes: '#f7f1ea', pack: '#1f8a8a' };
 
 export const people = [
-  { id: 'petersen', name: 'Frau Petersen', body: { skin: '#ecc3aa', hair: '#f1ecf4', style: 'bun', coat: '#dda12f', legs: '#5a4a6e', shoes: '#33233a', skirt: true },
+  { id: 'petersen', name: 'Frau Petersen', body: { skin: '#ecc3aa', hair: '#f1ecf4', style: 'bun', coat: '#b98a2e', legs: '#5a4a6e', shoes: '#33233a', skirt: true },
     spots: [{ at: [-11, 9.25], face: Math.PI, pose: 'stand' }], reach: 3.4, talk: [{ if: MIDNIGHT, start: 'fp_midnight' }, { if: scream, start: 'fp_again' }, { start: 'fp_1' }] },
   { id: 'elster', name: 'Elster', body: { skin: '#d9a184', hair: '#4a4560', style: 'long', coat: '#25223c', skirt: true, legs: '#2f2a48', shoes: '#1f1c30', button: true, brow: 0.22 },
     spots: [{ if: MIDNIGHT, at: [-10.6, 0.3], face: 1.2, pose: 'stand' }, { if: scream, at: [-10.6, 0.35], face: 1.4, pose: 'crouch' }, { hidden: true }],

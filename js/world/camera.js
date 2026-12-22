@@ -4,10 +4,10 @@ import { config } from '../config.js';
 import { input } from '../core/input.js';
 
 // A shot is a name from SHOTS, or the id of a person for a portrait.
-export function makeCamera(solids, cast) {
+export function makeCamera(getSolids, cast) {
   const cam = new THREE.PerspectiveCamera(50, 1, 0.1, 400), state = { yaw: 0, pitch: 0.16, dist: config.cameraDistance, quiet: 9 };
   const look = new THREE.Vector3(), want = new THREE.Vector3(), a = new THREE.Vector3(), b = new THREE.Vector3(), still = matchMedia('(prefers-reduced-motion: reduce)').matches; let shot = null, shotAt = 0;
-  const inside = (x, z) => solids.some(s => !s.r && x > s.x0 - 0.2 && x < s.x1 + 0.2 && z > s.z0 - 0.2 && z < s.z1 + 0.2);
+  const inside = (x, z) => getSolids().some(s => !s.r && x > s.x0 - 0.2 && x < s.x1 + 0.2 && z > s.z0 - 0.2 && z < s.z1 + 0.2);
   const follow = (you, dt) => {
     if (input.lookX || input.lookY) { state.yaw -= input.lookX * config.mouseSpeed; state.pitch = Math.max(-0.12, Math.min(0.75, state.pitch + input.lookY * config.mouseSpeed * 0.7)); state.quiet = 0; } else state.quiet += dt;
     if (you.speed > 0.1 && state.quiet > 1.4 && input.y >= 0) state.yaw -= input.x * dt * 0.9;
@@ -32,6 +32,11 @@ export function makeCamera(solids, cast) {
     wall() { want.set(-10.7, 2.4, -3.9); look.set(-8.6, 1.5, -13); return 52; },
     clock() { want.set(9, 4, -5); look.set(17.2, 16.5, 14); return 34; },
     court() { want.set(-4.2, 2.3, -6.4); look.set(-10, 1.3, 1.5); return 54; },
+    bricks() { want.set(2.2, 1.9, -9.2); look.set(-0.3, 1.9, -16); return 52; },
+    opened() { want.set(-1.4, 1.7, -10.4); look.set(0.8, 2, -24); return 58; },
+    train() { want.set(-1.6, 1.7, -29.6); look.set(4.6, 1.5, -36); return 50; },
+    leave() { want.set(1.2, 1.5, -38.2); look.set(2.4, 2, -30); return 50; },
+    rise() { want.set(-5.6, 1.6, -1.5); look.set(-9, 1.05, 1); return 46; },
     title() { want.set(-3.2, 1.7, -7.8); look.set(-9.5, 7.2, 14); return 60; },
   };
   return { cam, state, setShot(name, s, o) { cam.fov = SHOTS[name] ? SHOTS[name](s, o) : portrait(cast[name] || s); cam.updateProjectionMatrix(); shot = name; shotAt = 0; }, release() { shot = null; },

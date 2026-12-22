@@ -22,6 +22,7 @@ export const sound = {
   step: safe(() => noise(0.09, 0.14, 500 + Math.random() * 300)), thud: safe(() => { noise(0.16, 0.6, 300); tone(90, ctx.currentTime, 0.2, 0.35); }), flap: safe(() => { for (let i = 0; i < 6; i++) setTimeout(() => noise(0.06, 0.12, 1400), i * 60); }),
   low: safe(() => { tone(55, ctx.currentTime, 3.5, 0.4); tone(58, ctx.currentTime, 3.5, 0.25); }), siren: safe(() => { for (let i = 0; i < 6; i++) tone(i % 2 ? 580 : 435, ctx.currentTime + i * 0.55, 0.62, 0.05, 'triangle'); }),
   scream: safe(() => { const o = tone(720, ctx.currentTime, 0.9, 0.09, 'sawtooth'); o.frequency.linearRampToValueAtTime(980, ctx.currentTime + 0.25); o.frequency.linearRampToValueAtTime(560, ctx.currentTime + 0.9); }),
+  spirit: safe(() => { [76, 79, 83, 88, 91].forEach((n, i) => tone(hz(n), ctx.currentTime + i * 0.13, 2.4, 0.035)); }),
   beat: safe(() => { tone(62, ctx.currentTime, 0.18, 0.5); noise(0.06, 0.16, 240); }),
   // one long violin note, held while the clock stands still
   hold: safe(() => { for (const f of [659, 661.5, 329.6]) tone(f, ctx.currentTime, 7, 0.035, 'sawtooth'); }),

@@ -8,11 +8,11 @@ const push = (pos, s, r) => {
   const m = Math.min(pos.x - x0, x1 - pos.x, pos.z - z0, z1 - pos.z);
   if (m === pos.x - x0) pos.x = x0; else if (m === x1 - pos.x) pos.x = x1; else if (m === pos.z - z0) pos.z = z0; else pos.z = z1;
 };
-export function movePlayer(you, camYaw, dt, solids, cast) {
+export function movePlayer(you, camYaw, dt, { solids, bounds }, cast) {
   const l = Math.hypot(input.x, input.y); if (l < 0.1) { you.speed = 0; return; }
   const a = camYaw + Math.PI + Math.atan2(-input.x, input.y); you.speed = (input.run ? config.runSpeed : config.walkSpeed) * Math.min(1, l);
   const pos = you.root.position; pos.x += Math.sin(a) * you.speed * dt; pos.z += Math.cos(a) * you.speed * dt; you.turnTo(a, dt * 11);
   for (const s of solids) push(pos, s, 0.3);
-  for (const p of Object.values(cast)) if (p !== you && p.root.visible) push(pos, { x: p.root.position.x, z: p.root.position.z, r: 0.3 }, 0.28);
-  pos.x = Math.max(-21.5, Math.min(21.5, pos.x)); pos.z = Math.max(-14.6, Math.min(12.7, pos.z));
+  for (const p of Object.values(cast)) if (p.data.spots && p !== you && p.root.visible) push(pos, { x: p.root.position.x, z: p.root.position.z, r: 0.3 }, 0.28);
+  pos.x = Math.max(bounds.x0, Math.min(bounds.x1, pos.x)); pos.z = Math.max(bounds.z0, Math.min(bounds.z1, pos.z));
 }

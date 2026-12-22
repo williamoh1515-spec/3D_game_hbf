@@ -5,7 +5,7 @@ import { makePerson } from './person.js';
 import { rnd, canvas, texture } from './paint.js';
 
 // Turns a posed person into one single shape, so that a big crowd stays cheap to draw.
-function bake(body, pose) {
+export function bake(body, pose) {
   const p = makePerson(body, true); p.pose = pose; p.snap(); p.root.updateMatrixWorld(true); const list = [];
   p.root.traverse(o => { if (!o.isMesh) return; const g = (o.geometry.index ? o.geometry.toNonIndexed() : o.geometry.clone()).applyMatrix4(o.matrixWorld), c = o.material.userData.base || new THREE.Color('#888'), n = g.attributes.position.count, a = new Float32Array(n * 3); for (let i = 0; i < n; i++) c.toArray(a, i * 3); g.setAttribute('color', new THREE.BufferAttribute(a, 3)); g.deleteAttribute('uv'); list.push(g); });
   return mergeGeometries(list);
@@ -43,7 +43,7 @@ export function buildNight(scene, W) {
   N.violin = new THREE.Group(); { const m = lam('#2a2540'); add(new THREE.BoxGeometry(0.78, 0.13, 0.24), m, 0, 0.07, 0, 0, 0, 0, N.violin); add(new THREE.BoxGeometry(0.06, 0.15, 0.26), lam(red), 0.12, 0.075, 0, 0, 0, 0, N.violin); N.violin.position.set(-10.55, 0, -0.35); N.violin.rotation.y = 0.5; scene.add(N.violin); }
   add(new THREE.CylinderGeometry(0.09, 0.11, 0.1, 12), lam('#c98a3c'), -10.05, 1.24, 8); add(new THREE.SphereGeometry(0.1, 14, 10), new THREE.MeshBasicMaterial({ color: '#ffcf70' }), -10.05, 1.38, 8); const lamp = new THREE.PointLight('#ffae5a', 9, 7, 1.5); lamp.position.set(-10.3, 1.9, 7.3); scene.add(lamp);
   // The boy's breath, hanging in the air while the clock stands still
-  N.breath = new THREE.Sprite(new THREE.SpriteMaterial({ map: puff, transparent: true, depthWrite: false, opacity: 1 })); N.breath.scale.set(0.8, 0.5, 1); N.breath.position.set(-9.45, 0.62, 0.55); scene.add(N.breath);
+  N.breath = new THREE.Sprite(new THREE.SpriteMaterial({ map: puff, transparent: true, depthWrite: false, opacity: 1 })); N.breath.scale.set(0.8, 0.5, 1); N.breath.position.set(-9.45, 0.62, 0.55); scene.add(N.breath); N.risen = false;
 
   const still = matchMedia('(prefers-reduced-motion: reduce)').matches;
   N.tick = (dt, t) => {
@@ -51,7 +51,7 @@ export function buildNight(scene, W) {
     for (const f of fans) { const d = f.home - GAP, side = d < 0 ? -1 : 1, x = f.home + side * gap * Math.max(0, 1 - Math.abs(d) / 7), open = gap > 0.6 && Math.abs(d) < 5; O.position.set(x, Math.abs(Math.sin(time * 4.3 + f.p)) * 0.09, f.z); O.rotation.set(0, open ? -side * 1.2 + f.turn : f.turn, Math.sin(time * 2.1 + f.home * 0.3) * 0.07); O.scale.setScalar(f.s); O.updateMatrix(); f.m.setMatrixAt(f.i, O.matrix); }
     for (const f of [0, PER, PER * 2]) fans[f].m.instanceMatrix.needsUpdate = true;
     for (const s of smoke) { const k = (s.userData.p + (frozen || still ? 0 : t * 0.05)) % 1; s.position.set(s.userData.x + Math.sin(k * 5 + s.userData.p * 9) * 1.2 + k * 2, 0.8 + k * 6, -11 + s.userData.p * 1.5); s.scale.setScalar(2 + k * 5); s.material.opacity = Math.sin(k * Math.PI) * 0.5; }
-    flare.intensity = frozen ? 14 : 24 + Math.sin(t * 9) * 4 + Math.sin(t * 23) * 3; N.breath.visible = frozen;
+    flare.intensity = frozen ? 14 : 24 + Math.sin(t * 9) * 4 + Math.sin(t * 23) * 3; N.breath.visible = frozen && !N.risen;
   };
   N.setGap(0, true);
   return N;

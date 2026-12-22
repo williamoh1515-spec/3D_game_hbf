@@ -11,6 +11,8 @@ export const ui = {
   async think(lines) {
     const mine = ++thinking; for (const line of [lines].flat()) { $('thought').textContent = line; show($('thought'), true); await wait(1.8 + line.length * 0.055); if (mine !== thinking) return; } show($('thought'), false);
   },
+  // Somebody calls out to you while you walk
+  call(name, text) { this.think(`${name}: “${text}”`); },
   hush() { thinking++; show($('thought'), false); },
   note(text) { const n = el('p', 'note', text); $('notes').append(n); wait(4.5).then(() => n.remove()); },
   goal(text) { if ($('goal').textContent !== text) { $('goal').textContent = text; } },

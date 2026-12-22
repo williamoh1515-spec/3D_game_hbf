@@ -68,7 +68,7 @@ export function makePerson(b, simple = false) {
     kneel: { hy: 0.5, legL: -1.5, legR: 0.12, kL: 1.5, kR: 1.55, chest: 0.6, aL: -0.9, aR: -0.95, eL: -0.35, eR: -0.35, headX: 0.25 },
     crouch: { hy: 0.5, legL: -1.5, legR: 0.12, kL: 1.5, kR: 1.55, chest: 0.22, aL: -0.7, aR: -0.75, eL: -0.6, eR: -0.6, headX: 0.02 },
     press: { hy: 0.5, legL: 0.05, legR: -0.05, kL: 1.52, kR: 1.52, chest: 0.72, aL: -0.78, aR: -0.78, aLz: -0.24, aRz: -0.24, eL: 0, eR: 0, headX: 0.15 },
-    lie: { hy: 0.9, tilt: 1, aL: 0.1, aR: -0.1, aLz: 0.5, aRz: 0.35, legR: -0.12 }, cheer: { aLz: 2.6, aRz: 2.7, eL: -0.2, eR: -0.2 },
+    lie: { hy: 0.9, tilt: 1, aL: 0.1, aR: -0.1, aLz: 0.5, aRz: 0.35, legR: -0.12 }, walk: { legL: -0.5, legR: 0.45, kL: 0.1, kR: 0.5, aL: 0.4, aR: -0.4, eL: -0.3, eR: -0.3, chest: 0.05 }, cheer: { aLz: 2.6, aRz: 2.7, eL: -0.2, eR: -0.2 },
   };
   p.goTo = (x, z, speed = 1.4) => new Promise(done => { p.path = { x, z, speed, done }; });
   p.update = (dt, t) => {

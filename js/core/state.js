@@ -1,6 +1,6 @@
 // Everything the story remembers, as plain data that can be saved and printed.
-const VERSION = 2;
-const fresh = () => ({ version: VERSION, part: 1, flags: {}, words: [] });
+const VERSION = 3;
+const fresh = () => ({ version: VERSION, part: 1, place: 'square', flags: {}, words: [] });
 let state = fresh();
 const listeners = new Set();
 const changed = what => listeners.forEach(f => f(what));
@@ -10,6 +10,7 @@ export const onChange = f => listeners.add(f);
 export const setFlag = (name, value = true) => { state.flags[name] = value; changed({ flag: name }); };
 export const learnWord = id => { if (!state.words.includes(id)) { state.words.push(id); changed({ word: id }); } };
 export const setPart = n => { state.part = n; changed({ part: n }); };
+export const setPlace = name => { state.place = name; changed({ place: name }); };
 export const resetState = () => { state = fresh(); changed({ reset: true }); };
 // An old or broken save is refused instead of crashing the game.
 export const loadState = saved => {

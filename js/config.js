@@ -9,5 +9,6 @@ export const config = {
   maxFrame: 0.1,           // longest step in seconds, so a frozen tab never throws the player around
   choiceSeconds: 20,       // time to answer in a timed choice
   choicePace: { normal: 1, slow: 2.5, off: Infinity }, // the player's setting in the menu, multiplies choiceSeconds
+  spiritSpeed: 3.3,        // Milo's spirit, meters per second. He never waits: faster than your walk, slower than your run
   walkers: 7,              // people crossing the square
 };

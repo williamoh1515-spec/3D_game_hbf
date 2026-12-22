@@ -1,6 +1,6 @@
 // The square in front of Hamburg Hauptbahnhof. Plus x is right when you leave the station, minus z is the street.
 import * as THREE from 'three';
-import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
+import { makeBuilder } from './build.js';
 import { canvas, texture, strokes, painted, mat, rnd, pick } from './paint.js';
 
 export const MOODS = {
@@ -8,31 +8,10 @@ export const MOODS = {
   miracle: { top: '#2a2470', mid: '#8a4fa8', low: '#ffb27a', sun: '#ffa98c', sunI: 1.5, hemi: '#d8b0f0', ground: '#6a4a86', hemiI: 1.5, fog: '#8a5aa6', glow: 2.1, rain: 0 },
 };
 
-export function buildWorld(scene) {
-  const W = { solids: [], update: [], glow: [], lamps: [] };
-  const batches = new Map();
-  const tmp = new THREE.Matrix4(), q = new THREE.Quaternion(), e = new THREE.Euler();
-
-  // Static pieces are collected per material and merged, which keeps the frame rate up.
-  const put = (geo, material, x = 0, y = 0, z = 0, rx = 0, ry = 0, rz = 0) => {
-    const g = geo.index ? geo.toNonIndexed() : geo.clone();
-    g.applyMatrix4(tmp.compose(new THREE.Vector3(x, y, z), q.setFromEuler(e.set(rx, ry, rz, 'YXZ')), new THREE.Vector3(1, 1, 1)));
-    if (!batches.has(material)) batches.set(material, []);
-    batches.get(material).push(g);
-  };
-  const boxGeo = (w, h, d, s = 3) => {
-    const g = new THREE.BoxGeometry(w, h, d), uv = g.attributes.uv;
-    const dims = [[d, h], [d, h], [w, d], [w, d], [w, h], [w, h]];
-    for (let f = 0; f < 6; f++) for (let i = 0; i < 4; i++) {
-      const k = f * 4 + i;
-      uv.setXY(k, uv.getX(k) * dims[f][0] / s, uv.getY(k) * dims[f][1] / s);
-    }
-    return g;
-  };
-  const box = (w, h, d, m, x, y, z, ry = 0, rx = 0, rz = 0) => put(boxGeo(w, h, d), m, x, y, z, rx, ry, rz);
-  const cyl = (r1, r2, h, m, x, y, z, seg = 12, rx = 0, ry = 0, rz = 0) => put(new THREE.CylinderGeometry(r1, r2, h, seg), m, x, y, z, rx, ry, rz);
-  const solid = (x, z, w, d) => W.solids.push({ x0: x - w / 2, x1: x + w / 2, z0: z - d / 2, z1: z + d / 2 });
-  const round = (x, z, r) => W.solids.push({ x, z, r });
+// scene: the group that holds the square. air: the real scene, which owns the fog.
+export function buildWorld(scene, air) {
+  const W = { solids: [], bounds: { x0: -21.5, x1: 21.5, z0: -14.6, z1: 12.7 }, update: [], glow: [], lamps: [] };
+  const { put, boxGeo, box, cyl, solid, round, flush } = makeBuilder(W.solids);
   W.solid = solid; W.round = round;
 
   // Materials
@@ -318,7 +297,7 @@ export function buildWorld(scene) {
   for (let i = 0; i < 9; i++) { const g = new THREE.Group(); const b = new THREE.Mesh(new THREE.SphereGeometry(0.1, 12, 8), pg); b.scale.set(0.8, 0.8, 1.45); b.position.y = 0.15; const t = new THREE.Mesh(new THREE.BoxGeometry(0.08, 0.02, 0.14), pg); t.position.set(0, 0.15, -0.18); const h = new THREE.Group(); h.position.set(0, 0.2, 0.1); const n = new THREE.Mesh(new THREE.SphereGeometry(0.05, 10, 8), pn); n.scale.y = 1.5; n.position.y = 0.04; const k = new THREE.Mesh(new THREE.ConeGeometry(0.014, 0.05, 6), pb); k.rotation.x = 1.57; k.position.set(0, 0.07, 0.06); h.add(n, k); const wings = [-1, 1].map(s => { const w = new THREE.Mesh(new THREE.BoxGeometry(0.2, 0.015, 0.16), pg); w.geometry.translate(s * 0.1, 0, 0); w.position.set(s * 0.05, 0.2, 0); w.visible = false; g.add(w); return w; }); g.add(b, t, h); g.position.set(rnd(-1.5, 3), 0, rnd(-5.5, -2)); g.rotation.y = rnd(6); b.castShadow = true; scene.add(g); W.pigeons.push({ g, h, wings, home: g.position.clone(), p: rnd(6), fly: 0, v: new THREE.Vector3() }); }
 
   // Merge the static world
-  for (const [m, list] of batches) { const o = new THREE.Mesh(mergeGeometries(list), m); o.castShadow = o.receiveShadow = !(m instanceof THREE.MeshBasicMaterial); scene.add(o); }
+  flush(scene);
 
   // Sky, sun, light
   const sky = new THREE.Mesh(new THREE.SphereGeometry(180, 32, 20), new THREE.ShaderMaterial({ side: THREE.BackSide, depthWrite: false, fog: false,
@@ -341,7 +320,7 @@ export function buildWorld(scene) {
   const hemi = new THREE.HemisphereLight('#fff', '#fff', 1); scene.add(hemi);
   // The station glows onto the square
   const spill = new THREE.PointLight('#ffb878', 60, 24, 1.3); spill.position.set(0, 5, 10); scene.add(spill);
-  scene.fog = new THREE.Fog('#fff', 34, 150);
+  const fog = new THREE.Fog('#fff', 34, 150);
   W.sun = sun; W.sky = sky;
 
   // Light shafts, drifting leaves and dust, rain
@@ -361,7 +340,7 @@ export function buildWorld(scene) {
   W.stillRain = new THREE.Points(new THREE.BufferGeometry().setAttribute('position', new THREE.BufferAttribute(sp, 3)).setAttribute('color', new THREE.BufferAttribute(sc, 3)), new THREE.PointsMaterial({ map: dotTex, size: 0.13, vertexColors: true, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending })); scene.add(W.stillRain);
   W.setMood = name => {
     const m = MOODS[name], u = sky.material.uniforms; u.top.value.set(m.top); u.mid.value.set(m.mid); u.low.value.set(m.low); u.sun.value.set(m.sun);
-    sun.color.set(m.sun); sun.intensity = m.sunI; hemi.color.set(m.hemi); hemi.groundColor.set(m.ground); hemi.intensity = m.hemiI; scene.fog.color.set(m.fog);
+    sun.color.set(m.sun); sun.intensity = m.sunI; hemi.color.set(m.hemi); hemi.groundColor.set(m.ground); hemi.intensity = m.hemiI; fog.color.set(m.fog); air.fog = fog;
     for (const g of W.glow) g.m.color.setScalar(g.base + g.gain * m.glow); spill.intensity = 40 * m.glow; shaftMat.opacity = 0.035 * m.sunI; shaftMat.color.set(m.sun); rain.visible = !!m.rain; W.stillRain.visible = name === 'miracle'; ground.material.roughness = m.rain ? 0.28 : 0.55; dust.visible = !m.rain; W.mood = name;
   };
 
