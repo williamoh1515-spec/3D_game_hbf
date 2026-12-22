@@ -30,7 +30,7 @@ export const words = { platz: ['Platz', 'space, make way'], ausgang: ['Ausgang',
 
 // The line in the corner. The first one that holds is shown.
 export const goals = [
-  { if: { flag: 'goodbye' }, text: 'Track fifteen. Go to the lit door of the train.' },
+  { if: { flag: 'goodbye' }, text: 'Milo is gone. The lit door of the train is open. Elster is still outside.' },
   { if: { flag: 'fifteen' }, text: 'There is a platform where there was a wall. Follow Milo.' },
   { if: { place: 'station' }, text: 'Follow Milo’s spirit through the hall. He won’t wait.' },
   { if: [MIDNIGHT, { flag: 'track15' }], text: 'Follow Milo’s spirit. He won’t wait. His lights stay on the ground.' },
@@ -51,4 +51,5 @@ export const recap = [
   { if: { flag: 'wall', is: 'pushed' }, text: 'You made a gap with your own face.' },
   { if: { flag: 'fifteen' }, text: 'You followed Milo’s spirit through a wall.' },
   { if: { flag: 'wall', is: 'alone' }, text: 'Derya went in alone.' },
+  { if: { flag: 'goodbye' }, text: 'Milo died at seven past midnight. He was twenty. You were with him.' },
 ];

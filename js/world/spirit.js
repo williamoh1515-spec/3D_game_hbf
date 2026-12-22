@@ -43,7 +43,7 @@ export function makeSpirit(scene, onReach, onSay) {
     fly() { flight = 0.001; bird.visible = true; bird.position.copy(p.root.position).setY(1.3); },
     update(dt, t, you, state, free) {
       ghost.uniforms.fade.value = flight ? Math.max(0, 1 - flight * 1.6) : Math.min(1, ghost.uniforms.fade.value + dt * 0.8);
-      if (flight) { flight += dt; bird.position.x += dt * -0.9; bird.position.y += dt * 1.1; bird.position.z += dt * 3.2; bird.rotation.y = -0.27; wings.forEach((w, i) => { w.rotation.z = Math.sin(t * 9) * 0.8 * (i ? 1 : -1); }); if (flight > 1) p.root.visible = false; if (flight > 7) bird.visible = false; }
+      if (flight) { flight += dt; bird.position.x += dt * -0.3; bird.position.y += dt * 1.1; bird.position.z -= dt * 1.5; bird.rotation.set(-0.5, 2.95, 0, 'YXZ'); wings.forEach((w, i) => { w.rotation.z = Math.sin(t * 9) * 0.8 * (i ? 1 : -1); }); if (flight > 1) p.root.visible = false; if (flight > 14) bird.visible = false; }
       if (p.root.visible) {
         const q = p.root.position, gap = Math.hypot(q.x - you.root.position.x, q.z - you.root.position.z);
         if (path && free && !flight) {

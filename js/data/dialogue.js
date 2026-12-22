@@ -116,6 +116,12 @@ export const dialogue = {
   el_train2: { who: 'you', text: 'There are only fourteen tracks.', next: 'el_train3' },
   el_train3: { who: 'elster', text: 'You’re learning.', next: 'el_case' },
   el_case: { who: 'elster', text: 'My violin case. The officer took it in. I don’t go into that station. You they don’t know yet.', next: 'mi_1' },
+  // After Milo's death, when you come back out
+  el_gone: { who: 'elster', text: 'You came back on your own.', next: 'el_gone2' },
+  el_gone2: { who: 'you', text: 'He…', branch: [{ if: is('goodbye', 'elster'), next: 'el_gone3' }], next: 'el_gone5' },
+  el_gone3: { who: 'you', text: 'He said to tell you he wasn’t scared.', next: 'el_gone4' },
+  el_gone4: { who: 'elster', text: 'He was always a terrible liar.', next: 'el_gone5' },
+  el_gone5: { who: 'elster', shot: 'milo', text: 'Don’t say it yet. It’s seven past. Until the clock moves, I can still hold his hand.', next: null },
   el_track: { who: 'elster', text: 'Go after him, [name]. I’ll be here. It’s seven past, where would I go?', next: null },
 
   // Milo's spirit. He leads the way along data/paths.js.
@@ -138,18 +144,23 @@ export const dialogue = {
   mi_silent: { who: 'spirit', shot: 'spirit', text: 'You don’t have to say it. It heard you count before.', branch: [{ if: is('cpr', 'yes'), next: 'mi_open' }], next: 'mi_silent2' },
   mi_silent2: { who: 'spirit', shot: 'spirit', text: 'Or it heard you not count. It isn’t picky.', next: 'mi_open' },
   mi_open: { who: 'story', cue: 'openTrack15', shot: 'opened', text: 'The bricks let go of each other, one by one, and hang in the air. Behind them it smells of oranges.', next: null },
-  mi_train: { who: 'spirit', shot: 'train', text: 'There. It goes wherever somebody can’t go alone. This is as far as I come.', next: 'mi_train2' },
-  mi_train2: { who: 'spirit', shot: 'spirit', text: 'I’ve got a breath to finish.', timed: true,
+  // Milo dies here, whatever the player did. It is never the player's fault.
+  mi_train: { who: 'spirit', shot: 'train', text: 'There. It goes wherever somebody can’t go alone.', next: 'mi_quiet' },
+  mi_quiet: { who: 'story', shot: 'spirit', text: 'He turns his head, the way you do when somebody has stopped calling you.', next: 'mi_train2' },
+  mi_train2: { who: 'spirit', shot: 'spirit', text: 'I had a breath to finish. I can’t find it any more.', timed: true,
     choices: [
       { text: '“Come with me.”', set: { goodbye: 'come' }, next: 'mi_come' },
       { text: '“Will you remember this?”', set: { goodbye: 'remember' }, next: 'mi_remember' },
       { text: '“Elster is waiting for you.”', set: { goodbye: 'elster' }, next: 'mi_elster' }],
     silence: { set: { goodbye: 'silent' }, next: 'mi_nothing' } },
-  mi_come: { who: 'spirit', shot: 'spirit', text: 'If I get on, I don’t wake up. Ask me again when I’ve got shoes on.', next: 'mi_fly' },
-  mi_remember: { who: 'spirit', shot: 'spirit', text: 'No. But you will. So one of us was here.', next: 'mi_fly' },
-  mi_elster: { who: 'spirit', shot: 'spirit', text: 'I know. She pretends she’s cold when she’s worried. Tell her I took my time.', next: 'mi_fly' },
-  mi_nothing: { who: 'spirit', shot: 'spirit', text: 'That’s all right. I’m bad at this part too.', next: 'mi_fly' },
-  mi_fly: { who: 'story', cue: 'spiritFlies', shot: 'leave', text: 'He comes apart into something white with wings, and goes back the way you came, very fast, like someone who is late for his own life.', next: null },
+  mi_come: { who: 'spirit', shot: 'spirit', text: 'I would have liked that. In four years I never got further than this station.', next: 'mi_fault' },
+  mi_remember: { who: 'spirit', shot: 'spirit', text: 'No. But you will. So one of us was here.', next: 'mi_fault' },
+  mi_elster: { who: 'spirit', shot: 'spirit', text: 'I know. She pretends she’s cold when she’s worried. Tell her I wasn’t scared.', next: 'mi_fault' },
+  mi_nothing: { who: 'spirit', shot: 'spirit', text: 'That’s all right. I’m bad at this part too.', next: 'mi_fault' },
+  mi_fault: { who: 'spirit', shot: 'spirit', text: 'And it wasn’t you. You hear me? My heart was just tired.', branch: [{ if: is('cpr', 'yes'), next: 'mi_hands' }], next: 'mi_fly' },
+  mi_hands: { who: 'spirit', shot: 'spirit', text: 'Your hands were good. They were the last warm thing. Thank you.', next: 'mi_fly' },
+  mi_fly: { who: 'story', cue: 'spiritFlies', shot: 'sky', text: 'He comes apart into something white with wings. It doesn’t go back the way you came. It goes up, over the train, until it is one of the lights.', next: 'mi_gone' },
+  mi_gone: { who: 'story', shot: 'sky', text: 'Milo is dead. He was twenty. It is still seven past.', next: null },
 
   // Around the square
   so_1: { who: 'sommer', text: 'Danke, danke.', next: 'so_1b' },
@@ -164,6 +175,7 @@ export const dialogue = {
   ka_midnight: { who: 'kalle', text: 'Why am I awake?', next: 'ka_m2' },
   ka_m2: { who: 'sommer', shot: 'kalle', text: 'It’s for people who can’t go home, son.', next: null },
   ka_frozen: { who: 'story', shot: 'kalle', text: 'He is stopped in the middle of a word. His eyes are shut. You could count his teeth.', next: null },
+  de_gone: { who: 'story', shot: 'derya', text: 'Her hand is still on Milo’s shoulder. She did everything right. She doesn’t know yet.', next: null },
   de_frozen: { who: 'story', shot: 'derya', text: 'FEUERWEHR, says her jacket. Her hand is still on Milo’s shoulder. You can walk all the way around her. You do.', next: null },
   jo_1: { who: 'jonas', text: 'This is the Wache. If something happens, you come here. If nothing happens, you walk on.', learn: 'wache', next: null },
   ju_1: { who: 'juno', text: 'Is that rain or are they crying on us from the bridge again?', next: null },
