@@ -23,15 +23,15 @@ export const objects = [
   { id: 'train14', place: 'station', name: 'Train on track 14', at: [4.4, 1.5, -2.5], look: [{ say: 'It never finished arriving. In the window, a man is stopped in the middle of a yawn.' }] },
   { id: 'flowers15', place: 'station', name: 'White flowers', at: [3.9, 0.5, -25], if: { flag: 'fifteen' }, look: [{ say: 'They lean very slightly towards the train.' }] },
   { id: 'edge', place: 'station', name: 'Edge of the platform', at: [-4.2, 1, -30.5], if: { flag: 'fifteen' }, look: [{ say: 'There should be a track here. There are lights instead, a long way down.' }] },
-  { id: 'door15', place: 'station', name: 'The lit door', at: [4.6, 1.7, -35.4], if: { flag: 'goodbye' }, look: [{ say: 'Marseille. Tema. Marseille. Tema. My reflection is sitting inside already. The seat across from it is empty.' }], use: [{ label: 'Step closer', cue: 'reachTrain' }] },
+  { id: 'door15', place: 'station', name: 'The lit door', at: [4.6, 1.7, -35.4], if: { flag: 'goodbye' }, look: [{ say: 'Marseille. Tema. Marseille. Tema. My reflection is sitting inside already. The seat across from it is empty.' }], use: [{ label: 'Get on the train', cue: 'reachTrain' }] },
 ];
 
 export const words = { platz: ['Platz', 'space, make way'], ausgang: ['Ausgang', 'exit'], notruf: ['Notruf', 'emergency call'], stadtplan: ['Stadtplan', 'city map'], wache: ['Wache', 'police station'] };
 
 // The line in the corner. The first one that holds is shown.
 export const goals = [
-  { if: [{ flag: 'goodbye' }, { flag: 'saved', is: 'yes' }], text: 'Milo is on his way back to his breath. The lit door of the train is open.' },
-  { if: { flag: 'goodbye' }, text: 'Milo is gone. The lit door of the train is open. Elster is still outside.' },
+  { if: [{ flag: 'goodbye' }, { flag: 'saved', is: 'yes' }], text: 'Milo is on his way back to his breath. The lit door of the train is open. Get on.' },
+  { if: { flag: 'goodbye' }, text: 'Milo is gone. The lit door of the train is open. Get on.' },
   { if: { flag: 'fifteen' }, text: 'There is a platform where there was a wall. Follow Milo.' },
   { if: { place: 'station' }, text: 'Follow Milo’s spirit through the hall. He won’t wait.' },
   { if: [MIDNIGHT, { flag: 'track15' }], text: 'Follow Milo’s spirit. He won’t wait. His lights stay on the ground.' },

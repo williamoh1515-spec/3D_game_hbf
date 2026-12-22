@@ -6,6 +6,7 @@ import { config } from '../config.js';
 import { walkAround } from './collide.js';
 import { first } from '../story/rules.js';
 import { pick, rnd } from './paint.js';
+import { makeViolin } from './scenery.js';
 
 export function buildActors(scene) {
   const cast = {}, crowd = [];
@@ -18,9 +19,19 @@ export function buildActors(scene) {
   const everybody = () => [...Object.values(cast), ...crowd];
   // Everybody takes the place that fits the story so far.
   const place = (state, only) => { for (const p of Object.values(cast)) { if (p === you || !p.data.spots || (only && !only.includes(p.data.id))) continue; const s = state.place === (p.data.place || 'square') ? first(p.data.spots, state) : { hidden: true }; p.root.visible = !s.hidden; p.path = null; p.speed = p.beat = 0; p.frozen = false; if (s.hidden) continue; p.pose = s.pose; p.root.position.set(s.at[0], s.y || 0, s.at[1]); p.root.rotation.y = p.face = s.face; if (s.frozen) { p.lookAt = null; p.snap(); p.frozen = true; } } for (const p of crowd) p.root.visible = state.part === 1 && state.place === 'square'; };
+  // Chapter 2: only these people are there. list: [id, x, z, direction, { pose, y, size }]. Somebody new is made the first time they are needed.
+  const stage = (list, bodies, floor) => {
+    for (const p of everybody()) if (p !== you) p.root.visible = false;
+    for (const [id, x, z, face, { pose = 'stand', y = 0, size = 1 } = {}] of list) {
+      if (!cast[id]) { const p = cast[id] = makePerson(bodies[id]); p.data = { id, name: bodies[id].name }; scene.add(p.root); }
+      const p = cast[id]; p.root.visible = true; p.path = null; p.speed = p.beat = 0; p.frozen = p.talking = false; p.pose = pose; p.root.scale.setScalar(size); p.root.position.set(x, floor(x, z) + y, z); p.root.rotation.y = p.face = face;
+    }
+  };
+  // Who holds the violin
+  const violin = makeViolin(); const hold = id => { violin.removeFromParent(); if (id && cast[id]) cast[id].root.add(violin); };
   const update = (dt, t) => {
     for (const p of Object.values(cast)) { if (!p.root.visible || p.frozen || p.data.id === 'spirit') continue; if (p !== you) { const near = p.root.position.distanceTo(you.root.position) < 5; p.lookAt = near && !p.path && !['press', 'kneel', 'crouch', 'lie', 'cheer', 'punch', 'shove', 'guard', 'hold'].includes(p.pose) ? you.root.position : null; if (p.pose === 'stand' && !p.path && p.face !== undefined) p.turnTo(p.talking ? Math.atan2(you.root.position.x - p.root.position.x, you.root.position.z - p.root.position.z) : p.face, dt * 3); } p.update(dt, t); }
     for (const p of crowd) { if (!p.root.visible) continue; const [x, z] = p.lane[p.leg], q = p.root.position; if (Math.hypot(x - q.x, z - q.z) < 0.6) p.leg = 1 - p.leg; else { p.speed = p.pace; p.turnTo(walkAround(p, x, z, p.pace, dt, everybody()), dt * 6); } p.update(dt, t); }
   };
-  return { cast, crowd, you, everybody, place, update };
+  return { cast, crowd, you, everybody, place, stage, hold, update };
 }

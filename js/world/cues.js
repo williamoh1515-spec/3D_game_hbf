@@ -2,7 +2,7 @@
 import { wait } from '../core/clock.js';
 import { setPart, setPlace, getState } from '../core/state.js';
 
-export function makeCues({ W, night, spirit, station, actors, sound, ui, applyPart, arrive, endGame }) {
+export function makeCues({ W, night, spirit, station, actors, sound, ui, applyPart, arrive, board }) {
   const { cast, you } = actors;
   const put = (p, x, z, face, pose = 'stand') => { p.root.visible = true; p.path = null; p.speed = 0; p.beat = 0; p.root.position.set(x, 0, z); p.root.rotation.y = p.face = face; p.pose = pose; };
   // Runs to a spot, then takes a pose there.
@@ -52,6 +52,7 @@ export function makeCues({ W, night, spirit, station, actors, sound, ui, applyPa
     async openTrack15() { station().openWall(); sound.spirit(); sound.low(); await wait(1.4); },
     async spiritGoesHome() { spirit.fly(true); sound.spirit(); await wait(0.8); },
     async spiritFlies() { spirit.fly(); sound.spirit(); await wait(0.8); },
-    reachTrain() { endGame(); },
+    // Elster comes after you. When you two have talked, the train leaves.
+    reachTrain() { if (getState().flags.boarded !== 'yes') put(cast.elster, 2.3, -33.2, Math.PI - 0.5); board(); },
   };
 }

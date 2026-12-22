@@ -248,4 +248,15 @@ export const dialogue = {
   ju_midnight: { who: 'juno', text: 'It’s a bucket. Tonight it’s a drum. No, not like that. Again. Yes!', next: null },
   pr_1: { who: 'preacher', text: 'And I said to the bin: brother, you too are full.', next: null },
   pr_midnight: { who: 'preacher', text: 'It answered me. Eleven years I talk to it, and tonight it answered.', next: null },
+
+  // Track 15. Elster has followed you to the train
+  tr_1: { who: 'elster', text: 'Getting on without saying goodbye. I know that trick. I invented it.', next: 'tr_2' },
+  tr_2: { who: 'you', text: 'The sign says Marseille.', next: 'tr_3' },
+  tr_3: { who: 'elster', text: 'I can read. My sister lives there. Rosalie. She has my violin, under her bed. Twenty years now.', next: 'tr_4' },
+  tr_4: { who: 'elster', text: 'She said I can have it when I come and ask for it myself. I told everybody it was stolen. That was easier.', branch: [{ if: is('saved', 'yes'), next: 'tr_saved' }], next: 'tr_gone' },
+  tr_saved: { who: 'elster', text: 'Milo moved his hand. He’s going to want music when he wakes up, and I have an empty case. It’s seven past. It can stay seven past a little longer.', next: 'tr_5' },
+  tr_gone: { who: 'elster', text: 'Milo never heard me play the real one. I’d like to do that properly. It’s seven past. It can stay seven past a little longer.', next: 'tr_5' },
+  tr_5: { who: 'elster', text: 'This train never leaves with only one person. So. Is there a seat?',
+    choices: [{ text: '“The one by the window.”', set: { boarded: 'yes' }, note: 'Elster is coming with you.', next: null }, { text: '“Give me a minute.”', set: { boarded: 'no' }, next: 'tr_wait' }] },
+  tr_wait: { who: 'elster', text: 'Take two. Nobody’s counting tonight.', next: null },
 };

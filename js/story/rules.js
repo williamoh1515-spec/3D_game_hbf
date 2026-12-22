@@ -1,10 +1,10 @@
 // Pure functions: they read the state and answer, and never change anything.
-// A condition is plain data: { flag: 'x', is: true }, { word: 'x' }, { part: 2 } or { place: 'station' }.
+// A condition is plain data: { flag: 'x', is: true }, { flag: 'x', is: ['a', 'b'] } (one of them), { word: 'x' }, { part: 2 } or { place: 'station' }.
 // Add not: true to turn one around. A list means that all of them must hold.
 export function holds(cond, s) {
   if (!cond) return true;
   if (Array.isArray(cond)) return cond.every(c => holds(c, s));
-  const yes = cond.flag ? ('is' in cond ? s.flags[cond.flag] === cond.is : !!s.flags[cond.flag])
+  const yes = cond.flag ? ('is' in cond ? [cond.is].flat().includes(s.flags[cond.flag]) : !!s.flags[cond.flag])
     : cond.word ? s.words.includes(cond.word)
     : cond.place ? s.place === cond.place
     : s.part === cond.part;

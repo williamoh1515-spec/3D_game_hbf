@@ -12,7 +12,7 @@ export const people = [
     spots: [{ at: [-11, 9.25], face: Math.PI, pose: 'stand' }], reach: 3.4, talk: [{ if: MIDNIGHT, start: 'fp_midnight' }, { if: scream, start: 'fp_again' }, { start: 'fp_1' }] },
   { id: 'elster', name: 'Elster', body: { skin: '#d9a184', hair: '#4a4560', style: 'long', coat: '#25223c', skirt: true, legs: '#2f2a48', shoes: '#1f1c30', button: true, brow: 0.22 },
     spots: [{ if: MIDNIGHT, at: [-10.6, 0.3], face: 1.2, pose: 'stand' }, { if: scream, at: [-10.6, 0.35], face: 1.4, pose: 'crouch' }, { hidden: true }],
-    talk: [{ if: [{ flag: 'goodbye' }, SAVED], start: 'el_home' }, { if: { flag: 'goodbye' }, start: 'el_gone' }, { if: MIDNIGHT, start: 'el_midnight' }, { start: 'el_1' }] },
+    talk: [{ if: { flag: 'boarded' }, start: 'tr_5' }, { if: [{ flag: 'goodbye' }, SAVED], start: 'el_home' }, { if: { flag: 'goodbye' }, start: 'el_gone' }, { if: MIDNIGHT, start: 'el_midnight' }, { start: 'el_1' }] },
   { id: 'milo', name: 'Milo', body: { skin: '#e0b8a4', hair: '#8a5a34', style: 'curls', coat: '#6f8fc4', legs: '#4a4a68', shoes: '#d8d0dc' },
     spots: [{ if: MIDNIGHT, at: [-7.7, 0.6], face: Math.PI / 2, pose: 'lie', frozen: true }, { if: scream, at: [-7.7, 0.6], face: Math.PI / 2, pose: 'lie' }, { hidden: true }] },
   { id: 'sommer', name: 'Sommer', body: { skin: '#d9a687', hair: '#cfc6d4', style: 'short', beard: '#cfc6d4', coat: '#8a6242', legs: '#5a5268', shoes: '#33293a', cap: '#5b6f5a' },

@@ -18,20 +18,20 @@ export const ui = {
   hush() { thinking++; show($('thought'), false); },
   note(text) { const n = el('p', 'note', text); $('notes').append(n); wait(4.5).then(() => n.remove()); },
   goal(text) { if ($('goal').textContent !== text) { $('goal').textContent = text; } },
-  bag(state) { $('bag').replaceChildren(...state.words.map(w => { const s = el('span', 'word'); s.append(el('b', '', words[w][0]), ' ' + words[w][1]); return s; })); $('count').textContent = `${state.words.length} of ${Object.keys(words).length} words`; },
+  bag(state) { $('words').hidden = !!state.scene; $('bag').replaceChildren(...state.words.map(w => { const s = el('span', 'word'); s.append(el('b', '', words[w][0]), ' ' + words[w][1]); return s; })); $('count').textContent = `${state.words.length} of ${Object.keys(words).length} words`; },
   say(name, text) { ui.line(name, text); show($('more'), true); return new Promise(done => { onward = done; }); },
   // The cardiac massage. Resolves with the share of presses that were on the beat, from 0 to 1.
-  count(spec, onPress) {
+  count(spec, onPress) { // tolerance, need and goal: from the scene, or from config for the massage
     $('pulse').style.setProperty('--beat', 60 / spec.bpm + 's'); $('number').textContent = '0'; $('hint').textContent = spec.start; $('timing').textContent = ''; $('press').className = 'on'; show($('more'), false); $('pulse').focus({ preventScroll: true });
     return new Promise(done => { massage = { spec, onPress, at: [], done }; });
   },
   press() {
-    const m = massage; if (!m) return false; const { spec, at } = m, gap = exactTime() - at.at(-1); at.push(exactTime()); const n = at.length;
+    const m = massage; if (!m) return false; const { spec, at } = m, { bpm, tolerance = config.massageTolerance, need = config.massageNeed } = spec, gap = exactTime() - at.at(-1); at.push(exactTime()); const n = at.length;
     if (n > 1) {
-      const good = onBeat(gap, spec.bpm, config.massageTolerance), score = timing(at, spec.bpm, config.massageTolerance);
-      $('hint').textContent = good ? spec.good : gap > 60 / spec.bpm ? spec.slow : spec.fast; $('press').className = good ? 'on good' : 'on off'; $('timing').textContent = `On the beat: ${Math.floor(score * 100)}%. Milo needs ${config.massageNeed * 100}%.`;
+      const good = onBeat(gap, bpm, tolerance), score = timing(at, bpm, tolerance);
+      $('hint').textContent = good ? spec.good : gap > 60 / bpm ? spec.slow : spec.fast; $('press').className = good ? 'on good' : 'on off'; $('timing').textContent = `On the beat: ${Math.floor(score * 100)}%. ${spec.goal ? spec.goal.replace('{n}', need * 100) : `Milo needs ${need * 100}%.`}`;
     }
-    $('number').textContent = n; m.onPress(spec.beats.find(b => b.at === n)); if (n >= spec.to) { massage = null; wait(2.2).then(() => { show($('press'), false); m.done(timing(at, spec.bpm, config.massageTolerance)); }); } return true;
+    $('number').textContent = n; m.onPress(spec.beats.find(b => b.at === n)); if (n >= spec.to) { massage = null; wait(2.2).then(() => { show($('press'), false); m.done(timing(at, bpm, tolerance)); }); } return true;
   },
   line(name, text) { $('name').textContent = name; $('line').textContent = text; show($('talk'), true); show($('more'), false); },
   quiet() { show($('talk'), false); $('choices').replaceChildren(); show($('timer'), false); },
@@ -53,5 +53,7 @@ export const ui = {
   dots(list) { const d = $('dots'); while (d.children.length < list.length) d.append(el('i')); [...d.children].forEach((e, i) => { const p = list[i]; e.style.opacity = p ? p.a : 0; if (p) e.style.transform = `translate(${p.x}px,${p.y}px)`; }); },
   async fade(on, title = '', sub = '') { if (on) $('fade').replaceChildren(el('h2', '', title), el('p', '', sub)); show($('fade'), on); await wait(1.3); },
   screen(mode) { document.body.dataset.mode = mode; },
-  ending(state) { $('recap').replaceChildren(...recap.filter(r => holds(r.if, state)).map(r => el('li', '', r.text))); },
+  // The last page of the journey: what the people you met remember
+  ending(state) { $('recap').replaceChildren(...(state.remembered.length ? state.remembered : recap.filter(r => holds(r.if, state)).map(r => r.text)).map(t => el('li', '', t))); },
+  offerSave(on) { $('goon').hidden = !on; },
 };

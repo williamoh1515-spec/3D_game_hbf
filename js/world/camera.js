@@ -3,11 +3,13 @@ import * as THREE from 'three';
 import { config } from '../config.js';
 import { input } from '../core/input.js';
 
-// A shot is a name from SHOTS, or the id of a person for a portrait.
+// A shot is a name from SHOTS, the id of a person for a portrait, or a view: [from, to, angle].
 export function makeCamera(here, cast) {
   const cam = new THREE.PerspectiveCamera(50, 1, 0.1, 400), state = { yaw: 0, pitch: 0.16, dist: config.cameraDistance, quiet: 9 };
   const look = new THREE.Vector3(), want = new THREE.Vector3(), a = new THREE.Vector3(), b = new THREE.Vector3(), still = matchMedia('(prefers-reduced-motion: reduce)').matches; let shot = null, shotAt = 0;
-  const inside = (x, z) => here().solids.some(s => !s.r && x > s.x0 - 0.2 && x < s.x1 + 0.2 && z > s.z0 - 0.2 && z < s.z1 + 0.2);
+  // In a small room the camera stays between the walls
+  const outside = (x, z) => { const { closed, bounds: b } = here(); return closed && (x < b.x0 - 0.3 || x > b.x1 + 0.3 || z < b.z0 - 0.3 || z > b.z1 + 0.3); };
+  const inside = (x, z) => outside(x, z) || here().solids.some(s => !s.r && !s.low && x > s.x0 - 0.2 && x < s.x1 + 0.2 && z > s.z0 - 0.2 && z < s.z1 + 0.2);
   const follow = (you, dt) => {
     if (input.lookX || input.lookY) { state.yaw -= input.lookX * config.mouseSpeed; state.pitch = Math.max(-0.12, Math.min(0.75, state.pitch + input.lookY * config.mouseSpeed * 0.7)); state.quiet = 0; } else state.quiet += dt;
     if (you.speed > 0.1 && state.quiet > 1.4 && input.y >= 0) state.yaw -= input.x * dt * 0.9;
@@ -42,6 +44,7 @@ export function makeCamera(here, cast) {
     sky() { want.set(0.6, 1.1, -28.8); look.set(2.6, 4.6, -40); return 58; },
     title() { want.set(-3.2, 1.7, -7.8); look.set(-9.5, 7.2, 14); return 60; },
   };
-  return { cam, state, setShot(name, s, o) { cam.fov = SHOTS[name] ? SHOTS[name](s, o) : portrait(cast[name] || s); cam.updateProjectionMatrix(); shot = name; shotAt = 0; }, release() { shot = null; },
+  const view = ([from, to, angle]) => { want.set(...from); look.set(...to); return angle; };
+  return { cam, state, setShot(name, s, o) { cam.fov = Array.isArray(name) ? view(name) : SHOTS[name] ? SHOTS[name](s, o) : portrait(cast[name] || s); cam.updateProjectionMatrix(); shot = name; shotAt = 0; }, release() { shot = null; },
     update(you, dt, t) { if (!shot) follow(you, dt); else { shotAt += dt; cam.position.copy(want); if (!still) cam.position.add({ x: Math.sin(t * 0.5) * 0.02, y: Math.sin(t * 0.37) * 0.02, z: -Math.min(shotAt, 8) * 0.006 }); cam.lookAt(look); } input.lookX = input.lookY = 0; } };
 }

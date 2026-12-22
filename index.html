@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <title>La vie la vrai game</title>
-<meta name="claude:search" content="A playable 3D story game mock-up in the browser. You walk in third person across a painted square in front of a big railway station at midnight, talk to people, examine objects, make timed choices, give a cardiac massage in rhythm, see the clock stop at seven past, and follow a glowing spirit to a hidden train platform. Narrative adventure, RPG hub, walking sim.">
+<meta name="claude:search" content="A playable 3D story game mock-up in the browser. You walk in third person across a painted square in front of a big railway station at midnight, talk to people, make timed choices, give a cardiac massage in rhythm, follow a glowing spirit to a hidden train, and travel to Marseille, where clues lead to a crane, a church full of boats, a roof under the stars and horses made of sea. Narrative adventure, RPG hub, walking sim.">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@500;700&family=Gochi+Hand&family=Alegreya+Sans:wght@400;500;700&display=swap">
 <link rel="stylesheet" href="style.css">
@@ -26,9 +26,9 @@
 <section id="title" class="screen">
   <h1>La vie la vrai game</h1>
   <p>Hamburg Hauptbahnhof, two minutes to midnight. You have one backpack, two percent of battery, and very few words.</p>
-  <button id="start">Walk outside</button>
-  <ul class="keys"><li><b>Move</b> WASD, ZQSD or arrows, Shift to run</li><li><b>Look around</b> drag the picture</li><li><b>Talk and use</b> E</li><li><b>Examine</b> R</li><li><b>Answer</b> 1 to 4, or click</li><li><b>Massage</b> Space, E or click, in rhythm</li></ul>
-  <p class="small">Third mock-up, chapter 1 from the square to track 15. A story about life on the street, with a medical emergency.</p>
+  <div class="row"><button id="start">Walk outside</button><button id="goon" hidden>Go on where you stopped</button><button id="skip" class="plain">Skip to the train to Marseille</button></div>
+  <ul class="keys"><li><b>Move</b> WASD, ZQSD or arrows, Shift to run</li><li><b>Look around</b> drag the picture</li><li><b>Talk and use</b> E</li><li><b>Examine</b> R</li><li><b>Answer</b> 1 to 4, or click</li><li><b>Keep the beat</b> Space, E or click, in rhythm</li></ul>
+  <p class="small">Fourth mock-up: chapter 1 in Hamburg, and a first, simple version of Marseille. A story about life on the street, with a medical emergency.</p>
 </section>
 <section id="menu" class="screen">
   <h2>Paused</h2>
@@ -38,10 +38,10 @@
   <button id="resume">Go on</button>
 </section>
 <section id="end" class="screen">
-  <h2>To be continued, on track 15</h2>
-  <p>One train, two names on the sign. It never leaves with only one person. Who comes with you?</p>
+  <h2>To be continued, in Tema</h2>
+  <p>Eight past midnight, and a painted fish on a page from a notebook. This is what they remember about you.</p>
   <ul id="recap"></ul>
-  <p class="small">The woman who washes the clock, the officer with the violin case, and the journey itself are not in 3D yet.</p>
+  <p class="small">Marseille is a first sketch in 3D. The lost station on the way there comes later.</p>
   <div class="row"><button id="again">Start again, choose differently</button><button id="stay" class="plain">Stay here</button></div>
 </section>
 <div id="fade"></div>
