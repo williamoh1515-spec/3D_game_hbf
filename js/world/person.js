@@ -1,0 +1,87 @@
+// Builds one person out of simple shapes and moves their body.
+import * as THREE from 'three';
+import { painted } from './paint.js';
+
+const cache = new Map();
+// Painted cloth with a warm rim of light, so people stand out from the square.
+function cloth(color) {
+  if (cache.has(color)) return cache.get(color);
+  const c = new THREE.Color(color), l = c.clone().offsetHSL(0.02, 0.05, 0.09), d = c.clone().offsetHSL(-0.03, 0, -0.09);
+  const m = new THREE.MeshLambertMaterial({ map: painted(color, ['#' + l.getHexString(), '#' + d.getHexString()], { size: 128, n: 200, len: 40, wid: 8, dir: 1.4 }) });
+  m.onBeforeCompile = s => { s.fragmentShader = s.fragmentShader.replace('#include <opaque_fragment>', 'outgoingLight += vec3(1.,.62,.42) * pow(1. - abs(dot(normalize(normal), normalize(vViewPosition))), 3.) * .2;\n#include <opaque_fragment>'); };
+  cache.set(color, m); return m;
+}
+const G = {
+  ball: new THREE.SphereGeometry(1, 20, 16), cap: new THREE.SphereGeometry(1, 20, 12, 0, 6.3, 0, 1.75), limb: new THREE.CapsuleGeometry(1, 1, 5, 12), box: new THREE.BoxGeometry(1, 1, 1), ring: new THREE.TorusGeometry(1, 0.34, 8, 20), cyl: new THREE.CylinderGeometry(1, 1, 1, 18),
+  torso: new THREE.LatheGeometry([[0.001, -0.06], [0.17, -0.05], [0.185, 0.06], [0.17, 0.2], [0.195, 0.38], [0.18, 0.47], [0.1, 0.53], [0.055, 0.56]].map(p => new THREE.Vector2(...p)), 20),
+  skirt: new THREE.LatheGeometry([[0.27, -0.42], [0.22, -0.15], [0.185, 0.08]].map(p => new THREE.Vector2(...p)), 20),
+};
+const eyeM = new THREE.MeshBasicMaterial({ color: '#2b2036' }), lipM = new THREE.MeshLambertMaterial({ color: '#9c4a4e' }), whiteM = new THREE.MeshBasicMaterial({ color: '#fff3e6' });
+
+export function makePerson(b, simple = false) {
+  const root = new THREE.Group(), body = new THREE.Group(); root.add(body);
+  const part = (geo, m, x, y, z, sx, sy = sx, sz = sx, parent = body) => { const o = new THREE.Mesh(geo, m); o.position.set(x, y, z); o.scale.set(sx, sy, sz); o.castShadow = !simple; parent.add(o); return o; };
+  const joint = (x, y, z, parent) => { const g = new THREE.Group(); g.position.set(x, y, z); parent.add(g); return g; };
+  const skin = cloth(b.skin), coat = cloth(b.coat), legs = cloth(b.legs), shoes = cloth(b.shoes), hair = cloth(b.hair);
+  const hips = joint(0, 0.9, 0, body), chest = joint(0, 0.02, 0, hips);
+  part(G.torso, coat, 0, 0, 0, 1, 1, 0.72, chest);
+  if (b.skirt) part(G.skirt, coat, 0, 0, 0, 1, 1, 0.8, hips);
+
+  if (b.apron) part(G.box, cloth(b.apron), 0, 0.16, 0.12, 0.26, 0.42, 0.04, chest);
+  if (b.stripes) for (const y of [0.12, 0.3]) part(G.cyl, new THREE.MeshLambertMaterial({ color: b.stripes, emissive: b.stripes, emissiveIntensity: 0.3 }), 0, y, 0, 0.197, 0.035, 0.143, chest);
+  if (b.badge) part(G.box, whiteM, 0.09, 0.37, 0.13, 0.06, 0.03, 0.02, chest);
+  if (b.pack) { part(G.box, cloth(b.pack), 0, 0.27, -0.21, 0.3, 0.4, 0.17, chest); part(G.box, cloth('#f08a5d'), 0, 0.19, -0.31, 0.2, 0.17, 0.06, chest); for (const s of [-1, 1]) part(G.box, cloth(b.pack), s * 0.11, 0.33, 0.112, 0.035, 0.3, 0.03, chest); }
+  part(G.limb, skin, 0, 0.56, 0, 0.05, 0.05, 0.05, chest);
+  const head = joint(0, 0.62, 0.005, chest);
+  part(G.ball, skin, 0, 0.12, 0.01, 0.115, 0.145, 0.125, head);
+  let lids = [], mouth;
+  if (!simple) {
+    for (const s of [-1, 1]) { lids.push(part(G.ball, eyeM, s * 0.043, 0.13, 0.123, 0.0135, 0.019, 0.01, head)); part(G.box, hair, s * 0.045, 0.168, 0.125, 0.036, 0.009, 0.014, head).rotation.z = -s * (b.brow || 0.05); part(G.ball, skin, s * 0.115, 0.115, 0, 0.018, 0.032, 0.022, head); }
+    part(G.ball, skin, 0, 0.098, 0.138, 0.015, 0.025, 0.02, head); mouth = part(G.ball, lipM, 0, 0.055, 0.121, 0.026, 0.007, 0.01, head);
+  }
+  if (b.beard) part(G.ball, cloth(b.beard), 0, 0.035, 0.045, 0.092, 0.075, 0.088, head);
+  if (b.style !== 'bald') { const c = part(G.cap, hair, 0, 0.14, -0.012, 0.126, 0.145, 0.136, head); c.rotation.x = -0.42; }
+  if (b.style === 'curls') for (let i = 0; i < 15; i++) { const a = i * 2.4, r = 0.03 + (i % 5) * 0.022; part(G.ball, hair, Math.cos(a) * r, 0.265 - r * 0.5, Math.sin(a) * r - 0.01, 0.045, 0.042, 0.045, head); }
+  if (b.style === 'long') { part(G.ball, hair, 0, 0.04, -0.07, 0.12, 0.2, 0.075, head); for (const s of [-1, 1]) part(G.ball, hair, s * 0.105, 0.04, 0, 0.03, 0.15, 0.06, head); }
+  if (b.style === 'bob') { part(G.ball, hair, 0, 0.1, -0.05, 0.135, 0.14, 0.11, head); for (const s of [-1, 1]) part(G.ball, hair, s * 0.108, 0.09, 0.02, 0.032, 0.1, 0.07, head); }
+  if (b.style === 'bun') part(G.ball, hair, 0, 0.24, -0.11, 0.06, 0.06, 0.06, head);
+  if (b.cap) { part(G.cap, cloth(b.cap), 0, 0.17, 0, 0.133, 0.125, 0.142, head).rotation.x = -0.12; if (b.badge) part(G.cyl, cloth(b.cap), 0, 0.185, 0.1, 0.11, 0.012, 0.1, head); }
+  if (b.helmet) { part(G.cap, cloth(b.helmet), 0, 0.16, -0.01, 0.152, 0.155, 0.165, head).rotation.x = -0.12; }
+  if (b.scarf) { const s = cloth(b.scarf); const r = part(G.ring, s, 0, 0.555, 0.005, 0.085, 0.085, 0.13, chest); r.rotation.x = 1.57; part(G.box, s, 0.06, 0.36, 0.142, 0.075, 0.34, 0.025, chest); }
+  const limb = (x, y, parent, m1, m2, r, l1, l2, foot) => {
+    const a = joint(x, y, 0, parent); part(G.limb, m1, 0, -l1 / 2, 0, r, l1 * 0.62, r, a); const k = joint(0, -l1, 0, a); part(G.limb, m2, 0, -l2 / 2, 0, r * 0.82, l2 * 0.6, r * 0.82, k);
+    if (foot) { part(G.ball, shoes, 0, -l2 - 0.005, 0.045, 0.058, 0.045, 0.115, k); } else part(G.ball, skin, 0, -l2 - 0.03, 0, 0.036, 0.05, 0.036, k);
+    return { a, k };
+  };
+  const legL = limb(0.085, 0, hips, legs, legs, 0.077, 0.43, 0.43, true), legR = limb(-0.085, 0, hips, legs, legs, 0.077, 0.43, 0.43, true);
+  const armL = limb(0.19, 0.425, chest, coat, coat, 0.054, 0.27, 0.24), armR = limb(-0.19, 0.425, chest, coat, coat, 0.054, 0.27, 0.24);
+
+  const p = { root, head, pose: 'stand', speed: 0, talking: false, phase: Math.random() * 6, lookAt: null, path: null };
+  const target = { hy: 0.9, tilt: 0, chest: 0, chestZ: 0, legL: 0, legR: 0, kL: 0, kR: 0, aL: 0, aR: 0, eL: 0, eR: 0, aLz: 0.09, aRz: 0.09, headX: 0 }, cur = { ...target };
+  const POSES = {
+    stand: {}, doze: { hy: 0.42, legL: -1.35, legR: -1.45, kL: 1.3, kR: 1.4, chest: 0.42, chestZ: 0.12, headX: 0.5, aL: -0.55, aR: -0.5, eL: -0.6, eR: -0.7 },
+    sit: { hy: 0.5, legL: -1.5, legR: -1.42, kL: 1.5, kR: 1.35, chest: 0.14, aL: -0.55, aR: -0.6, eL: -0.75, eR: -0.65 },
+    ground: { hy: 0.13, legL: -2, legR: -1.85, kL: 2.1, kR: 1.75, chest: 0.12, aL: -0.9, aR: -1.05, eL: -0.6, eR: -0.7 },
+    kneel: { hy: 0.5, legL: -1.5, legR: 0.12, kL: 1.5, kR: 1.55, chest: 0.6, aL: -0.9, aR: -0.95, eL: -0.35, eR: -0.35, headX: 0.25 },
+    lie: { hy: 0.9, tilt: 1, aL: 0.1, aR: -0.1, aLz: 0.5, aRz: 0.35, legR: -0.12 }, cheer: { aLz: 2.6, aRz: 2.7, eL: -0.2, eR: -0.2 },
+  };
+  p.goTo = (x, z, speed = 1.4) => new Promise(done => { p.path = { x, z, speed, done }; });
+  p.update = (dt, t) => {
+    if (p.path) { const dx = p.path.x - root.position.x, dz = p.path.z - root.position.z, d = Math.hypot(dx, dz), step = p.path.speed * dt;
+      if (d <= step + 0.02) { root.position.x = p.path.x; root.position.z = p.path.z; const f = p.path.done; p.path = null; p.speed = 0; f(); } else { root.position.x += dx / d * step; root.position.z += dz / d * step; p.turnTo(Math.atan2(dx, dz), dt * 8); p.speed = p.path.speed; } }
+    Object.assign(target, { hy: 0.9, tilt: 0, chest: 0, chestZ: 0, legL: 0, legR: 0, kL: 0, kR: 0, aL: 0, aR: 0, eL: -0.12, eR: -0.12, aLz: 0.09, aRz: 0.09, headX: 0 }, POSES[p.pose]);
+    const moving = p.speed > 0.1, breath = Math.sin(t * 1.7 + p.phase);
+    if (moving) { p.phase += dt * p.speed * 2.75; const s = Math.sin(p.phase), a = Math.min(0.32 + p.speed * 0.13, 0.95), run = p.speed > 3.6; Object.assign(target, { legL: -s * a, legR: s * a, kL: Math.max(0, Math.cos(p.phase)) * a * 1.5 + 0.06, kR: Math.max(0, -Math.cos(p.phase)) * a * 1.5 + 0.06, aL: s * a * 0.75, aR: -s * a * 0.75, eL: run ? -1.3 : -0.3, eR: run ? -1.3 : -0.3, chest: run ? 0.2 : 0.05, hy: 0.89 + Math.abs(s) * 0.025 }); }
+    else if (p.pose === 'cheer') { target.aLz += Math.sin(t * 5 + p.phase) * 0.25; target.aRz += Math.cos(t * 5 + p.phase) * 0.25; target.hy += Math.abs(Math.sin(t * 5 + p.phase)) * 0.06; }
+    else if (p.talking && p.pose !== 'lie') { target.aR -= 0.35 + Math.sin(t * 2.3) * 0.25; target.eR -= 0.75 + Math.sin(t * 3.1) * 0.3; target.headX += Math.sin(t * 2.7) * 0.05; }
+    const k = Math.min(1, dt * (moving ? 18 : 7)); for (const n in target) cur[n] += (target[n] - cur[n]) * k;
+    hips.position.y = cur.hy; body.rotation.x = -cur.tilt * Math.PI / 2; body.position.y = cur.tilt * 0.14;
+    chest.rotation.set(cur.chest + breath * 0.012, 0, cur.chestZ); legL.a.rotation.x = cur.legL; legR.a.rotation.x = cur.legR; legL.k.rotation.x = cur.kL; legR.k.rotation.x = cur.kR;
+    armL.a.rotation.set(cur.aL, 0, cur.aLz); armR.a.rotation.set(cur.aR, 0, -cur.aRz); armL.k.rotation.x = cur.eL; armR.k.rotation.x = cur.eR;
+    let yaw = 0; if (p.lookAt && cur.tilt < 0.5) { yaw = Math.atan2(p.lookAt.x - root.position.x, p.lookAt.z - root.position.z) - root.rotation.y; yaw = Math.atan2(Math.sin(yaw), Math.cos(yaw)); yaw = Math.max(-1, Math.min(1, yaw)); }
+    head.rotation.y += (yaw - head.rotation.y) * Math.min(1, dt * 5); head.rotation.x = cur.headX;
+    if (!simple) { const shut = p.pose === 'lie' || p.pose === 'doze' || (t + p.phase * 3) % 4.1 < 0.12; for (const e of lids) e.scale.y = shut ? 0.003 : 0.019; mouth.scale.y = p.talking ? 0.008 + Math.abs(Math.sin(t * 13) * Math.sin(t * 5.3)) * 0.016 : 0.007; }
+  };
+  p.turnTo = (a, k) => { const d = a - root.rotation.y; root.rotation.y += Math.atan2(Math.sin(d), Math.cos(d)) * Math.min(1, k); };
+  return p;
+}

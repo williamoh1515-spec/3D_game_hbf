@@ -1,0 +1,30 @@
+// The camera: it follows the hero outside, and stands still for conversations.
+import * as THREE from 'three';
+import { config } from '../config.js';
+import { input } from '../core/input.js';
+
+export function makeCamera(solids) {
+  const cam = new THREE.PerspectiveCamera(50, 1, 0.1, 400), state = { yaw: 0, pitch: 0.16, dist: config.cameraDistance, quiet: 9 };
+  const look = new THREE.Vector3(), want = new THREE.Vector3(), a = new THREE.Vector3(), b = new THREE.Vector3(), still = matchMedia('(prefers-reduced-motion: reduce)').matches; let shot = null, shotAt = 0;
+  const inside = (x, z) => solids.some(s => !s.r && x > s.x0 - 0.2 && x < s.x1 + 0.2 && z > s.z0 - 0.2 && z < s.z1 + 0.2);
+  const follow = (you, dt) => {
+    if (input.lookX || input.lookY) { state.yaw -= input.lookX * config.mouseSpeed; state.pitch = Math.max(-0.12, Math.min(0.75, state.pitch + input.lookY * config.mouseSpeed * 0.7)); state.quiet = 0; } else state.quiet += dt;
+    if (you.speed > 0.1 && state.quiet > 1.4 && input.y >= 0) state.yaw -= input.x * dt * 0.9;
+    const p = you.root.position, c = Math.cos(state.pitch), sx = Math.sin(state.yaw), sz = Math.cos(state.yaw);
+    look.set(p.x + sz * 0.55, config.cameraHeight, p.z - sx * 0.55); let d = 0.6; while (d < config.cameraDistance && !inside(look.x + sx * c * d, look.z + sz * c * d)) d += 0.12;
+    state.dist += (d - state.dist) * Math.min(1, dt * (d < state.dist ? 14 : 3));
+    want.set(look.x + sx * c * state.dist, look.y + Math.sin(state.pitch) * state.dist + 0.1, look.z + sz * c * state.dist); cam.position.lerp(want, shot === null ? 1 : 1); cam.lookAt(look);
+    if (cam.fov !== 50) { cam.fov = 50; cam.updateProjectionMatrix(); }
+  };
+  // Where people's faces are, also when they sit
+  const face = (p, v) => p.head.getWorldPosition(v).add({ x: 0, y: 0.08, z: 0 });
+  const SHOTS = {
+    close(s, o) { face(s, a); face(o, b); const d = b.clone().sub(a).setY(0).normalize(), side = new THREE.Vector3(d.z, 0, -d.x); want.copy(a).addScaledVector(d, 1.25).addScaledVector(side, 0.42).add({ x: 0, y: 0.05, z: 0 }); look.copy(a).addScaledVector(side, -0.16); return 40; },
+    two(s, o) { face(s, a); face(o, b); const d = b.clone().sub(a).setY(0).normalize(), side = new THREE.Vector3(-d.z, 0, d.x), m = a.clone().lerp(b, 0.5); want.copy(m).addScaledVector(side, 3.1).add({ x: 0, y: 0.25, z: 0 }); if (inside(want.x, want.z)) want.copy(m).addScaledVector(side, -3.1); look.copy(m).add({ x: 0, y: -0.15, z: 0 }); return 42; },
+    kalle() { want.set(-12.5, 1.75, 0.6); look.set(-15, 0.62, -3.2); return 44; },
+    wide() { want.set(4, 2.6, 4); look.set(-6, 1.2, -3); return 48; },
+    title() { want.set(-0.5, 1.6, -13.5); look.set(-9, 8.6, 14); return 58; },
+  };
+  return { cam, state, setShot(name, s, o) { cam.fov = SHOTS[name](s, o); cam.updateProjectionMatrix(); shot = name; shotAt = 0; }, release() { shot = null; },
+    update(you, dt, t) { if (!shot) follow(you, dt); else { shotAt += dt; cam.position.copy(want); if (!still) cam.position.add({ x: Math.sin(t * 0.5) * 0.02, y: Math.sin(t * 0.37) * 0.02, z: -Math.min(shotAt, 8) * 0.006 }); cam.lookAt(look); } input.lookX = input.lookY = 0; } };
+}
