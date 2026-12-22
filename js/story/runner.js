@@ -8,7 +8,7 @@ export function applyEffects(e) {
   if (e.take) takeItem(e.take);
   if (e.give) giveItem(e.give);
 }
-// stage shows things: say(node), choose(choices, seconds), cue(name), shot(node)
+// stage shows things: say(node), choose(choices, node), cue(name), shot(node)
 export async function runDialogue(id, nodes, stage) {
   while (id) {
     const node = nodes[id];
@@ -19,7 +19,7 @@ export async function runDialogue(id, nodes, stage) {
     if (node.text) await stage.say(node);
     if (node.choices) {
       const options = openChoices(node, getState());
-      const picked = await stage.choose(options, node.seconds);
+      const picked = await stage.choose(options, node);
       const result = options[picked] || node.silence;
       applyEffects(result);
       if (result.note) stage.note(result.note);

@@ -1,11 +1,11 @@
 // Every conversation, as linked lines. Each line has its own id, and next names the line that follows.
-// who: a person id, 'you' or 'voice'. choices: up to four answers. seconds: time to answer.
+// who: a person id, 'you' or 'voice'. choices: up to four answers. timed: the answer has a time limit, set once in config.js (choiceSeconds).
 // silence: what happens when the time runs out. branch: first condition that holds decides the next line.
 // shot: where the camera stands (close, two, kalle, wide). cue: something that happens in the world.
 export const dialogue = {
   // Mona, first evening
   mona_1: { who: 'mona', text: 'New shoes, old backpack. You came in on the 17:52.', set: { metSomeone: true }, next: 'mona_2' },
-  mona_2: { who: 'mona', text: 'Go on, say something. I don’t bite before supper.', seconds: 10,
+  mona_2: { who: 'mona', text: 'Go on, say something. I don’t bite before supper.', timed: true,
     choices: [
       { if: { item: 'tea' }, text: 'You look cold. Take my tea.', take: 'tea', set: { teaTo: 'mona' }, note: 'Mona holds the cup with both hands.', next: 'mona_tea' },
       { text: 'How did you know?', next: 'mona_know' },
@@ -17,7 +17,7 @@ export const dialogue = {
   mona_slow: { who: 'mona', text: 'Then slowly. I have nowhere to be, and I’m never late for it.', next: 'mona_3' },
   mona_looking: { who: 'mona', text: 'Nobody only looks at this square. They look away. You’re already doing it wrong.', next: 'mona_3' },
   mona_quiet: { who: 'mona', text: 'A quiet one. Good. We have enough singers.', next: 'mona_3' },
-  mona_3: { who: 'mona', text: 'And where did you start walking?', seconds: 10,
+  mona_3: { who: 'mona', text: 'And where did you start walking?', timed: true,
     choices: [
       { text: 'In the south. A boat, then buses.', set: { from: 'south' }, next: 'mona_south' },
       { text: 'In the east. Four trains, one sandwich.', set: { from: 'east' }, next: 'mona_east' },
@@ -30,7 +30,7 @@ export const dialogue = {
   mona_5: { who: 'mona', shot: 'kalle', text: 'And Kalle, on the steps, he’s the king. Don’t tell him. Kalle! Say good evening to the new one.', next: 'mona_6' },
   mona_6: { who: 'mona', shot: 'kalle', cue: 'kalleFalls', text: 'Kalle?', next: 'mona_7' },
   mona_7: { who: 'mona', text: 'Kalle. Hey. Hey! He’s not waking up. His lips are blue!', next: 'mona_choice' },
-  mona_choice: { who: 'mona', text: 'You! You’ve got legs, you’ve got a phone. Do something!', seconds: 8, urgent: true,
+  mona_choice: { who: 'mona', text: 'You! You’ve got legs, you’ve got a phone. Do something!', timed: true, urgent: true,
     choices: [
       { text: 'Call 112.', set: { kalle: 'call' }, next: 'call_1' },
       { text: 'Run to the police.', set: { kalle: 'police' }, next: 'police_1' },
@@ -42,7 +42,7 @@ export const dialogue = {
   call_nowords: { who: 'you', text: 'Please. Hauptbahnhof. A man. I… I don’t have the words.', next: 'call_2b' },
   call_2b: { who: 'voice', text: 'English is fine. You are doing well. Outside the station? Good, I have you.', next: 'call_3' },
   call_3: { who: 'voice', shot: 'kalle', text: 'Help is on the way. Stay with him, and keep talking to him.', next: 'call_4' },
-  call_4: { who: 'you', shot: 'kalle', text: 'Kalle. Listen to me.', seconds: 9,
+  call_4: { who: 'you', shot: 'kalle', text: 'Kalle. Listen to me.', timed: true,
     choices: [
       { text: 'Tell him about the road here.', set: { told: 'road' }, next: 'call_road' },
       { text: 'Tell him he is the king of this place.', set: { told: 'king' }, next: 'call_king' },
@@ -56,7 +56,7 @@ export const dialogue = {
 
   police_1: { who: 'you', cue: 'policeCome', shot: 'wide', text: 'Please! There is a man. There, on the steps!', next: 'police_2' },
   police_2: { who: 'yildiz', shot: 'kalle', text: 'Everybody back. Bags off the ground. You too. Ambulance is coming.', next: 'police_3' },
-  police_3: { who: 'yildiz', shot: 'kalle', text: 'And you. Are you with them? Do you have your papers on you?', seconds: 8,
+  police_3: { who: 'yildiz', shot: 'kalle', text: 'And you. Are you with them? Do you have your papers on you?', timed: true,
     choices: [
       { text: 'Yes. Here. But look at him first.', set: { papers: 'him first' }, next: 'police_him' },
       { text: 'I’m with them.', set: { papers: 'with them' }, next: 'police_with' },
@@ -107,7 +107,7 @@ export const dialogue = {
   derya_bottle: { who: 'derya', text: 'See? Pfand. You return the bottle, you get something back. The only fair law in this country.', learn: 'pfand', take: 'bottle', set: { metSomeone: true }, next: 'derya_tea' },
   derya_tea: { who: 'derya', text: 'One tea, very hot. Drink it, or give it to somebody who needs it more.', give: 'tea', next: null },
   tadeusz_1: { who: 'tadeusz', text: 'I don’t ask for much. A coin, a word. Most people have neither with them.', set: { metSomeone: true }, next: null },
-  tadeusz_tea: { who: 'tadeusz', text: 'Is that tea? No, no. I was only looking at the steam.', set: { metSomeone: true }, seconds: 10,
+  tadeusz_tea: { who: 'tadeusz', text: 'Is that tea? No, no. I was only looking at the steam.', set: { metSomeone: true }, timed: true,
     choices: [{ text: 'It’s yours.', take: 'tea', set: { teaTo: 'tadeusz' }, note: 'Tadeusz will remember the tea.', next: 'tadeusz_thanks' }, { text: 'Good evening, then.', next: 'tadeusz_bye' }],
     silence: { next: 'tadeusz_bye' } },
   tadeusz_thanks: { who: 'tadeusz', text: 'Dziękuję. Danke. Thank you. One of them will be the right one.', next: null },

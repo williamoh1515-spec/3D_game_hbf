@@ -7,6 +7,7 @@ export const config = {
   cameraHeight: 1.45,
   mouseSpeed: 0.005,
   maxFrame: 0.1,           // longest step in seconds, so a frozen tab never throws the player around
-  choicePace: { normal: 1, slow: 2.5, off: Infinity }, // multiplies every timer in data/dialogue.js
+  choiceSeconds: 20,       // time to answer in a timed choice
+  choicePace: { normal: 1, slow: 2.5, off: Infinity }, // the player's setting in the menu, multiplies choiceSeconds
   walkers: 8,              // people crossing the square
 };

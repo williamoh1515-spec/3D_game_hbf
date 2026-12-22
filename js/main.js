@@ -45,7 +45,7 @@ async function talk(id, partner) {
   await runDialogue(id, dialogue, {
     shot(n) { const who = cast[n.who] || you; eye.setShot(n.shot || 'close', who === you ? you : who, who === you ? partner : you); },
     async say(n) { const who = cast[n.who]; if (who) who.talking = true; const name = n.who === 'voice' ? 'Emergency line' : who?.data.name || n.who; if (n.choices) { ui.say(name, n.text); return; } await ui.say(name, n.text); if (who) who.talking = false; },
-    async choose(options, seconds) { const i = await ui.choose(options, (seconds || Infinity) * config.choicePace[pace], seconds && seconds <= 8); for (const c of Object.values(cast)) c.talking = false; return i; },
+    async choose(options, node) { const i = await ui.choose(options, node.timed ? config.choiceSeconds * config.choicePace[pace] : Infinity, node.urgent); for (const c of Object.values(cast)) c.talking = false; return i; },
     cue: async name => { ui.quiet(); await cue(name); }, note: ui.note,
   });
   ui.quiet(); you.lookAt = null; eye.release(); setMode('explore');

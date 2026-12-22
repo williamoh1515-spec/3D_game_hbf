@@ -16,10 +16,10 @@ Then open http://localhost:8000. After you change a file, reload the page.
 
 | I want to change | Open |
 |---|---|
-| What people say, the choices and the timers | `js/data/dialogue.js` |
+| What people say, and the choices | `js/data/dialogue.js` |
 | Who is on the square, their clothes and where they stand | `js/data/people.js` |
 | Objects, German words, goals, places on the map | `js/data/objects.js` |
-| Walking speed, camera, reach, size of the crowd | `js/config.js` |
+| Time to answer, walking speed, camera, reach, size of the crowd | `js/config.js` |
 | Light and colors for each evening | `MOODS` at the top of `js/world/square.js` |
 | Buildings, trees, vehicles | `js/world/square.js` |
 | How a person looks and moves | `js/world/person.js` |

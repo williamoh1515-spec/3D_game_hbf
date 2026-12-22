@@ -14,7 +14,7 @@ for (const p of people) { p.spots.forEach(s => cond(s.if)); p.talk?.forEach(t =>
 for (const o of objects) { cond(o.if); for (const a of [...(o.look || []), ...(o.use || [])]) { cond(a.if); effects(a, o.id); go(a.start, o.id); } }
 goals.forEach(g => cond(g.if));
 while (queue.length) { const id = queue.shift(), n = dialogue[id]; effects(n, id); if (n.who && !ids.has(n.who)) fail(`${id}: unknown speaker ${n.who}`); go(n.next, id); n.branch?.forEach(b => { cond(b.if); go(b.next, id); });
-  if (n.choices) { n.choices.forEach(c => { cond(c.if); effects(c, id); go(c.next, id); }); if (n.seconds && !n.silence) fail(`${id}: timed choice without silence`); if (n.silence) { effects(n.silence, id); go(n.silence.next, id); } if (openChoices(n, { flags: {}, words: [], items: [], evening: 1 }).length < 2) fail(`${id}: fewer than two choices are always open`); } }
+  if (n.choices) { n.choices.forEach(c => { cond(c.if); effects(c, id); go(c.next, id); }); if (n.timed && !n.silence) fail(`${id}: timed choice without silence`); if (n.silence) { effects(n.silence, id); go(n.silence.next, id); } if (openChoices(n, { flags: {}, words: [], items: [], evening: 1 }).length < 2) fail(`${id}: fewer than two choices are always open`); } }
 for (const id of Object.keys(dialogue)) if (!reached.has(id)) fail(`${id} can never be reached`);
 for (const r of read) { const [f, v] = r.split('='); if (!written[f] || (v !== undefined && !written[f].has(v))) fail(`flag ${r} is read but never set`); }
 if (!holds([{ flag: 'a', is: 1 }, { word: 'w', not: true }], { flags: { a: 1 }, words: [], items: [] })) fail('rules: conditions are broken');
