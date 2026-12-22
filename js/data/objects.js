@@ -50,6 +50,10 @@ export const recap = [
   { if: { flag: 'wall', is: 'opened' }, text: 'The red wall opened, and Kalle woke up at seven past.' },
   { if: { flag: 'wall', is: 'pushed' }, text: 'You made a gap with your own face.' },
   { if: { flag: 'fifteen' }, text: 'You followed Milo’s spirit through a wall.' },
-  { if: { flag: 'wall', is: 'alone' }, text: 'Derya went in alone.' },
+  { if: { flag: 'wall', is: 'alone' }, text: 'Nobody made room. The firefighters had to fight their way in.' },
+  { if: { flag: 'fight', is: 'ducked' }, text: 'Three fans went for you. You covered your head.' },
+  { if: { flag: 'fight', is: 'pushed' }, text: 'Three fans went for you. You pushed back.' },
+  { if: { flag: 'fight', is: 'shouted' }, text: 'Three fans went for you. You told them to look at the boy.' },
+  { if: { flag: 'fight', is: 'hit' }, text: 'Three fans went for you. You didn’t move in time.' },
   { if: { flag: 'goodbye' }, text: 'Milo died at seven past midnight. He was twenty. You were with him.' },
 ];

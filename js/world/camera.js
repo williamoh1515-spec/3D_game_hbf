@@ -30,6 +30,8 @@ export function makeCamera(getSolids, cast) {
     coach() { want.set(-9.05, 1.12, -0.55); look.set(-9.7, 0.95, 1.4); return 40; },
     police() { want.set(16.8, 1.8, 5.6); look.set(21.4, 1.45, 2); return 44; },
     wall() { want.set(-10.7, 2.4, -3.9); look.set(-8.6, 1.5, -13); return 52; },
+    brawl() { want.set(-4.4, 1.75, -3); look.set(-7.8, 1.05, -7.4); return 50; },
+    last() { want.set(-10.75, 1.3, 2.35); look.set(-9.0, 0.1, -1.2); return 54; },
     clock() { want.set(9, 4, -5); look.set(17.2, 16.5, 14); return 34; },
     court() { want.set(-4.2, 2.3, -6.4); look.set(-10, 1.3, 1.5); return 54; },
     bricks() { want.set(2.2, 1.9, -9.2); look.set(-0.3, 1.9, -16); return 52; },

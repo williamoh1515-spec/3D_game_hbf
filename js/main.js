@@ -36,7 +36,7 @@ function applyPart() {
   const s = getState(), indoors = s.place === 'station', midnight = s.part === 2, mood = midnight ? 'miracle' : 'night';
   W.setMood(mood); sound.mood(mood); W.setTime(midnight ? 0 : 23, midnight ? 7 : 58); W.lights.visible = midnight; night.violin.visible = !midnight;
   W.ambulance.position.x = midnight ? night.GAP + 0.4 : 60; W.ambulance.userData.siren = W.engine.userData.siren = midnight;
-  night.setGap(midnight ? { opened: 1.9, pushed: 0.9 }[s.flags.wall] || 0 : 0, true); actors.place(s); night.risen = !!s.flags.track15; spirit.place(s);
+  night.setGap(midnight ? { opened: 1.9, pushed: 0.9 }[s.flags.wall] || 0 : 0, true); actors.place(s); night.risen = !!s.flags.track15; night.breathed = false; spirit.place(s);
   square.visible = !indoors; inside.visible = indoors;
   if (indoors) { station().enter(scene); if (s.flags.fifteen) station().openWall(true); else station().closeWall(); }
 }

@@ -62,6 +62,7 @@ export function makePerson(b, simple = false) {
   const p = { root, head, pose: 'stand', speed: 0, talking: false, phase: Math.random() * 6, lookAt: null, path: null, push: 0, beat: 0 };
   const target = { hy: 0.9, tilt: 0, chest: 0, chestZ: 0, legL: 0, legR: 0, kL: 0, kR: 0, aL: 0, aR: 0, eL: 0, eR: 0, aLz: 0.09, aRz: 0.09, headX: 0 }, cur = { ...target };
   const POSES = {
+    punch: { aR: -1.5, eR: -0.08, aL: -0.9, eL: -1.9, chest: 0.22, legL: -0.5, legR: 0.4, kL: 0.5, kR: 0.25, hy: 0.86 }, shove: { aL: -1.4, aR: -1.45, eL: -0.25, eR: -0.2, chest: 0.32, legL: -0.55, legR: 0.45, kL: 0.6, kR: 0.2, hy: 0.85 }, guard: { aL: -1.7, aR: -1.6, eL: -2, eR: -2.1, chest: 0.3, legL: -0.45, legR: -0.1, kL: 0.8, kR: 0.5, hy: 0.8, headX: 0.35 },
     stand: {}, doze: { hy: 0.42, legL: -1.35, legR: -1.45, kL: 1.3, kR: 1.4, chest: 0.42, chestZ: 0.12, headX: 0.5, aL: -0.55, aR: -0.5, eL: -0.6, eR: -0.7 },
     sit: { hy: 0.5, legL: -1.5, legR: -1.42, kL: 1.5, kR: 1.35, chest: 0.14, aL: -0.55, aR: -0.6, eL: -0.75, eR: -0.65 },
     ground: { hy: 0.13, legL: -2, legR: -1.85, kL: 2.1, kR: 1.75, chest: 0.12, aL: -0.9, aR: -1.05, eL: -0.6, eR: -0.7 },
@@ -80,9 +81,11 @@ export function makePerson(b, simple = false) {
     else if (p.pose === 'press') { // one press on the chest: down fast, up again
       if (p.beat && Math.floor(t * p.beat / 60) !== Math.floor((t - dt) * p.beat / 60)) p.push = 1;
       p.push = Math.max(0, p.push - dt * 4.2); target.chest += p.push * 0.13; target.aL -= p.push * 0.13; target.aR -= p.push * 0.13; target.hy -= p.push * 0.035; }
+    else if (p.pose === 'punch') { if (Math.sin(t * 5 + p.phase) < 0.35) { target.aR = -0.5; target.eR = -1.9; target.chest = 0.05; } } // fist back, then out
+    else if (p.pose === 'shove') { target.chest += Math.sin(t * 6 + p.phase) * 0.12; target.hy += Math.sin(t * 6 + p.phase) * 0.03; target.aL += Math.sin(t * 8 + p.phase) * 0.15; }
     else if (p.pose === 'cheer') { target.aLz += Math.sin(t * 5 + p.phase) * 0.25; target.aRz += Math.cos(t * 5 + p.phase) * 0.25; target.hy += Math.abs(Math.sin(t * 5 + p.phase)) * 0.06; }
     else if (p.talking && p.pose !== 'lie' && p.pose !== 'press') { target.aR -= 0.35 + Math.sin(t * 2.3) * 0.25; target.eR -= 0.75 + Math.sin(t * 3.1) * 0.3; target.headX += Math.sin(t * 2.7) * 0.05; }
-    const k = Math.min(1, dt * (moving || p.pose === 'press' ? 18 : 7)); for (const n in target) cur[n] += (target[n] - cur[n]) * k;
+    const k = Math.min(1, dt * (moving || p.pose === 'press' || p.pose === 'punch' ? 18 : 7)); for (const n in target) cur[n] += (target[n] - cur[n]) * k;
     hips.position.y = cur.hy; body.rotation.x = -cur.tilt * Math.PI / 2; body.position.y = cur.tilt * 0.14;
     chest.rotation.set(cur.chest + breath * 0.012, 0, cur.chestZ); legL.a.rotation.x = cur.legL; legR.a.rotation.x = cur.legR; legL.k.rotation.x = cur.kL; legR.k.rotation.x = cur.kR;
     armL.a.rotation.set(cur.aL, 0, cur.aLz); armR.a.rotation.set(cur.aR, 0, -cur.aRz); armL.k.rotation.x = cur.eL; armR.k.rotation.x = cur.eR;
