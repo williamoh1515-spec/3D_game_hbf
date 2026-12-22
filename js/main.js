@@ -102,7 +102,8 @@ $('talk').addEventListener('click', e => { if (!e.target.closest('button')) ui.n
 $('pause').addEventListener('click', togglePause); $('resume').addEventListener('click', togglePause);
 $('stay').addEventListener('click', () => setMode('explore'));
 $('again').addEventListener('click', () => { resetState(); applyPart(); arrive(); eye.setShot('title'); setMode('title'); });
-$('pulse').addEventListener('click', e => { e.stopPropagation(); ui.press(); });
+// The massage counts when the finger comes down. A click without a finger or mouse (detail 0) is the keyboard.
+$('pulse').addEventListener('pointerdown', () => ui.press()); $('pulse').addEventListener('click', e => { if (e.detail === 0) ui.press(); });
 $('pace').addEventListener('change', e => { pace = e.target.value; }); $('quality').addEventListener('change', e => view.setQuality(e.target.value)); $('sound').addEventListener('change', e => sound.toggle(e.target.checked));
 startInput($('view'), $('stick')); W.onFlap = sound.flap;
 
