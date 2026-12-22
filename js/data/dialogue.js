@@ -5,7 +5,9 @@
 // silence: what happens when the time runs out. branch: the first condition that holds decides the next line.
 // shot: where the camera stands (see world/camera.js). cue: something that happens in the world (see world/cues.js).
 // count: the cardiac massage. to: how many presses, bpm: how fast, beats: lines that appear at a given press.
-const is = (flag, value) => ({ flag, is: value });
+//   well: when the timing was good enough to save Milo (massageNeed in config.js). badly: when it wasn't.
+// Two flags decide the night. saved: 'yes' and Milo lives. crew: 'calm' and there is no fight.
+const is = (flag, value) => ({ flag, is: value }), CALM = is('crew', 'calm'), SAVED = is('saved', 'yes');
 
 export const dialogue = {
   // Scene 2. The lamp
@@ -65,20 +67,36 @@ export const dialogue = {
   thirty_2: { who: 'you', shot: 'hands', text: 'What am I doing here?', next: 'thirty_3' },
   thirty_3: { who: 'sommer', shot: 'coach', text: 'Are you counting?', next: 'thirty_4' },
   thirty_4: { who: 'you', shot: 'hands', text: 'What?', next: 'thirty_5' },
-  thirty_5: { who: 'sommer', shot: 'coach', text: 'Are you counting? Middle of the chest. Arms straight. Count until thirty.', next: 'thirty_count' },
-  thirty_count: { shot: 'hands', next: 'thirty_6', count: { to: 30, bpm: 110,
-    start: 'Press in time with the pulse.', slow: 'Sommer: “Faster.”', fast: 'Sommer: “Slower. Let the chest come up.”', good: 'Sommer: “Good. Like this.”',
+  thirty_5: { who: 'sommer', shot: 'coach', text: 'Are you counting? Middle of the chest. Arms straight. Count until thirty, and stay on the beat. The beat is what keeps him here.', next: 'thirty_count' },
+  thirty_count: { shot: 'hands',
+    well: { set: { saved: 'yes' }, note: 'You kept the beat. Milo has a chance.', next: 'thirty_well' },
+    badly: { set: { saved: 'no' }, note: 'You lost the beat. Milo is slipping away.', next: 'thirty_badly' }, count: { to: 30, bpm: 110,
+    start: 'Press exactly on the beat. His life depends on it.', slow: 'Sommer: “Faster.”', fast: 'Sommer: “Slower. Let the chest come up.”', good: 'Sommer: “Good. Like this.”',
     beats: [
       { at: 3, who: 'you', text: 'What am I doing here?' }, { at: 7, who: 'you', text: 'This morning I had an address.' }, { at: 11, who: 'sommer', text: 'Harder. You don’t hurt him.' },
       { at: 15, who: 'you', text: 'Six hours ago I didn’t know this city had a smell.' }, { at: 19, who: 'you', text: 'I don’t know his name. Milo. Yes I do. She screamed it.' }, { at: 23, who: 'sommer', text: 'Not at me. Look at your hands.' },
-      { at: 27, who: 'you', text: 'My mother thinks I’m asleep somewhere. What am I doing here?' }, { at: 29, who: 'you', text: 'This. I’m doing this.' }, { at: 30, who: 'sommer', text: 'Thirty. Good.' }] } },
+      { at: 27, who: 'you', text: 'My mother thinks I’m asleep somewhere. What am I doing here?' }, { at: 29, who: 'you', text: 'This. I’m doing this.' }, { at: 30, who: 'sommer', text: 'Thirty.' }] } },
+  thirty_well: { who: 'sommer', shot: 'coach', text: 'Like a clock. You hear that? That’s what a heart wants.', next: 'thirty_6' },
+  thirty_badly: { who: 'sommer', shot: 'coach', text: 'Too fast, too slow. His heart can’t follow that. Don’t stop. Don’t stop!', next: 'thirty_6' },
   thirty_6: { who: 'story', shot: 'massage', text: 'Sommer bends down and gives the boy two breaths. The thin chest goes up, and down.', next: 'thirty_7' },
   thirty_7: { who: 'sommer', shot: 'coach', text: 'Again. From one.', next: 'thirty_8' },
   thirty_8: { who: 'story', shot: 'massage', text: 'Then again. You count in your own language now, out loud, and Elster has stopped screaming and is counting with you, in hers.', next: 'thirty_9' },
   thirty_9: { who: 'story', cue: 'sommerPresses', shot: 'massage', text: 'You don’t know how many thirties there are. Then Sommer’s hands slide in under yours, and he takes over without missing a beat.', next: 'wall_1' },
 
   // Scene 4. The red wall
-  wall_1: { who: 'story', cue: 'ambulance', shot: 'wall', text: 'A siren, close. An ambulance of the fire department swings in. And stops. Between it and the boy are two hundred people in red scarves, singing.', next: 'wall_2' },
+  wall_1: { who: 'story', cue: 'ambulance', shot: 'wall', text: 'A siren, close. An ambulance of the fire department swings in. And stops. Between it and the boy are two hundred people in red scarves, singing.', next: 'crew_ask' },
+  // How you talk to the firefighters decides whether there is a fight.
+  crew_ask: { who: 'crew1', cue: 'crewAsks', shot: 'crew1', text: 'Feuerwehr! I got through on my own. Where is he? What happened?', timed: true, urgent: true,
+    choices: [
+      { text: '“There, by the bicycles. His heart stopped. I’ll show you.”', set: { crew: 'calm' }, note: 'The firefighters trust you.', next: 'crew_good' },
+      { text: '“Use the siren! Scare them away!”', set: { crew: 'siren' }, note: 'The fans heard that.', next: 'crew_siren' },
+      { text: '“Where WERE you? He’s dying!”', set: { crew: 'blamed' }, note: 'The firefighter will remember that.', next: 'crew_blame' }],
+    silence: { set: { crew: 'silent' }, note: 'The firefighter doesn’t know where to go.', next: 'crew_lost' } },
+  crew_good: { who: 'crew1', shot: 'crew1', text: 'Good. That’s all I need. You make room, I talk to them. Nobody pushes.', next: 'wall_2' },
+  crew_siren: { who: 'story', cue: 'horn', shot: 'wall', text: 'The horn goes off right behind them. Two hundred heads turn round. Beer on jackets, hands over ears. It is not fear, what comes into their faces.', next: 'wall_2' },
+  crew_blame: { who: 'crew1', shot: 'crew1', text: 'We’re STUCK! Look at this! Get out of my way!', next: 'crew_blame2' },
+  crew_blame2: { who: 'story', shot: 'wall', text: 'He turns round too fast, shoulder first, straight into a red scarf. The scarf pushes back.', next: 'wall_2' },
+  crew_lost: { who: 'story', shot: 'wall', text: 'He waits for you to say something. Then he guesses, and pushes into the wrong part of the crowd. Somebody pushes him back.', next: 'wall_2' },
   wall_2: { who: 'story', shot: 'kalle', text: 'The paramedic is shouting from the window. The song eats it. The man in the front row sings with his eyes shut, like a man in church.', timed: true, urgent: true,
     choices: [
       { if: { word: 'platz' }, text: 'Shout: “PLATZ!”', set: { wall: 'opened' }, note: 'Kalle and the fans will remember the one who shouted.', next: 'wall_shout' },
@@ -86,12 +104,17 @@ export const dialogue = {
       { text: 'Push through and clear a path yourself.', set: { wall: 'pushed' }, note: 'You have a split lip. So does somebody else.', next: 'wall_push' }],
     silence: { set: { wall: 'alone' }, note: 'Derya will remember that nobody made room.', next: 'wall_alone' } },
   wall_shout: { who: 'you', cue: 'goToKalle', shot: 'kalle', text: 'PLATZ!', next: 'wall_shout2' },
-  wall_shout2: { who: 'kalle', cue: 'openWall', shot: 'wall', text: 'PLATZ! PLATZ MACHEN!', next: 'fight_1' },
+  wall_shout2: { who: 'kalle', cue: 'openWall', shot: 'wall', text: 'PLATZ! PLATZ MACHEN!', branch: [{ if: CALM, next: 'calm_1' }], next: 'fight_1' },
   wall_scarf: { who: 'story', cue: 'goToKalle', shot: 'kalle', text: 'He looks down at your hand, and it could go either way. Then he looks where you are pointing. All the beer goes out of his face.', next: 'wall_scarf2' },
-  wall_scarf2: { who: 'kalle', cue: 'openWall', shot: 'wall', text: 'Oh no. Oh no, no. Leute! LEUTE!', next: 'fight_1' },
-  wall_push: { who: 'story', cue: 'pushWall', shot: 'wall', text: 'Shoulder, elbow, shoulder. Somebody pushes back. An elbow finds your mouth. Behind you there is a gap, just wide enough for one person with a bag.', next: 'fight_1' },
-  wall_alone: { who: 'story', shot: 'wall', text: 'The song has eleven verses. The paramedic gives up on the road. She takes her bag, puts her head down, and goes in on foot.', next: 'fight_alone' },
+  wall_scarf2: { who: 'kalle', cue: 'openWall', shot: 'wall', text: 'Oh no. Oh no, no. Leute! LEUTE!', branch: [{ if: CALM, next: 'calm_1' }], next: 'fight_1' },
+  wall_push: { who: 'story', cue: 'pushWall', shot: 'wall', text: 'Shoulder, elbow, shoulder. Somebody pushes back. An elbow finds your mouth. Behind you there is a gap, just wide enough for one person with a bag.', branch: [{ if: CALM, next: 'calm_1' }], next: 'fight_1' },
+  wall_alone: { who: 'story', shot: 'wall', text: 'The song has eleven verses. The paramedic gives up on the road. She takes her bag, puts her head down, and goes in on foot.', branch: [{ if: CALM, next: 'calm_1' }], next: 'fight_alone' },
   fight_alone: { who: 'story', cue: 'fansBlock', shot: 'brawl', text: 'Three men think she is starting a fight. So they give her one.', next: 'crew_1' },
+
+  // No fight: you told the firefighters what they needed
+  calm_1: { who: 'crew1', cue: 'crewCalms', shot: 'brawl', text: 'Easy, lads. Hands down. There’s a boy on the ground back there.', next: 'calm_2' },
+  calm_2: { who: 'story', cue: 'fansHoldBack', shot: 'brawl', text: 'Three of them had their fists ready. They look where he points. The biggest one turns round, spreads his arms, and holds the others back.', next: 'calm_3' },
+  calm_3: { who: 'elster', shot: 'last', text: 'They’re coming, Milo. Stay. Stay with me.', branch: [{ if: SAVED, next: 'breath_lives' }], next: 'breath_3' },
 
   // The fight. Three fans go for you, the firefighters go for them, and Milo takes his last breath behind it.
   fight_1: { who: 'story', cue: 'fansAttack', shot: 'brawl', text: 'Most of them move. Three don’t. They have been drinking since noon, and you have just stopped their song.', next: 'fight_2' },
@@ -109,12 +132,16 @@ export const dialogue = {
   crew_1: { who: 'story', cue: 'crewFights', shot: 'brawl', text: 'Three firefighters jump down from the truck. They came to carry somebody. Now they have to fight.', next: 'crew_2' },
   crew_2: { who: 'crew1', shot: 'brawl', text: 'FEUERWEHR! Hands off! Derya, GO! GO!', next: 'breath_1' },
   breath_1: { who: 'elster', shot: 'last', text: 'Milo. Not at them. Look at me. At me.', next: 'breath_2' },
-  breath_2: { who: 'story', shot: 'brawl', text: 'A fist. A helmet rolling. A red scarf on the wet stone. Nobody in the fight is looking at the boy.', next: 'breath_3' },
+  breath_2: { who: 'story', shot: 'brawl', text: 'A fist. A helmet rolling. A red scarf on the wet stone. Nobody in the fight is looking at the boy.', branch: [{ if: SAVED, next: 'breath_lives' }], next: 'breath_3' },
   breath_3: { who: 'story', cue: 'lastBreath', shot: 'last', text: 'He takes one breath. A small one. It comes out white in the cold, shaped a little like a bird. There isn’t another one.', next: 'pads_1' },
+  breath_lives: { who: 'story', cue: 'lastBreath', shot: 'last', text: 'He takes one breath. It comes out white in the cold, shaped a little like a bird. And then, very small, another one.', next: 'pads_1' },
   pads_1: { who: 'derya', cue: 'deryaArrives', shot: 'massage', text: 'Everybody back!', next: 'pads_2' },
-  pads_2: { who: 'story', shot: 'massage', text: 'Two pads on the thin chest. The boy jumps. Two fingers on his neck. Nobody in the world breathes.', next: 'pads_3' },
+  pads_2: { who: 'story', shot: 'massage', text: 'Two pads on the thin chest. The boy jumps. Two fingers on his neck. Nobody in the world breathes.', branch: [{ if: SAVED, next: 'pads_lives' }], next: 'pads_3' },
   pads_3: { who: 'derya', shot: 'derya', text: 'Komm schon. Komm zurück.', next: 'pads_4' },
   pads_4: { who: 'you', text: 'She is asking him to come back. I understand it without the words.', next: 'clock_1' },
+
+  pads_lives: { who: 'derya', shot: 'derya', text: 'Er lebt. Who did the massage? Er lebt!', next: 'pads_lives2' },
+  pads_lives2: { who: 'you', text: 'He’s alive. I understand it without the words.', next: 'clock_1' },
 
   // Scene 5. Seven past midnight
   clock_1: { who: 'story', cue: 'clockStops', shot: 'clock', text: 'On the clock tower, the big hand reaches seven past midnight. It doesn’t leave.', next: 'clock_2' },
@@ -122,8 +149,9 @@ export const dialogue = {
   el_midnight: { who: 'elster', text: 'Close your mouth, [name]. It’s only seven past.', branch: [{ if: { flag: 'track15' }, next: 'el_track' }], next: 'el_m2' },
   el_m2: { who: 'you', text: 'You speak my language.', next: 'el_m3' },
   el_m3: { who: 'elster', text: 'No. And you don’t speak mine. For as long as it’s seven past, nobody has to.', next: 'el_m4' },
-  el_m4: { who: 'you', text: 'The boy—', next: 'el_m5' },
+  el_m4: { who: 'you', text: 'The boy—', branch: [{ if: SAVED, next: 'el_lives' }], next: 'el_m5' },
   el_m5: { who: 'elster', shot: 'milo', text: 'Is on his last breath. As long as it’s seven past, he still has it.', branch: [{ if: is('milo', 'called'), next: 'el_called' }, { if: is('milo', 'police'), next: 'el_police' }, { if: is('milo', 'stayed'), next: 'el_stayed' }], next: 'el_froze' },
+  el_lives: { who: 'elster', shot: 'milo', text: 'Is between two breaths. He’s safest there. When the clock moves, she’ll have him.', branch: [{ if: is('milo', 'called'), next: 'el_called' }, { if: is('milo', 'police'), next: 'el_police' }, { if: is('milo', 'stayed'), next: 'el_stayed' }], next: 'el_froze' },
   el_called: { who: 'elster', text: 'You had one phone call left in that thing, and you spent it on us. I counted.', next: 'el_train' },
   el_police: { who: 'elster', text: 'You fetched the police. To here. It was the right door. I’d like to be angry, and I can’t find where to put it.', next: 'el_train' },
   el_stayed: { who: 'elster', text: 'What did you count to?', next: 'el_stayed2' },
@@ -136,6 +164,7 @@ export const dialogue = {
   el_train2: { who: 'you', text: 'There are only fourteen tracks.', next: 'el_train3' },
   el_train3: { who: 'elster', text: 'You’re learning.', next: 'el_case' },
   el_case: { who: 'elster', text: 'My violin case. The officer took it in. I don’t go into that station. You they don’t know yet.', next: 'mi_1' },
+  el_home: { who: 'elster', shot: 'milo', text: 'His hand moved. Nothing moves tonight, and his hand moved. You kept the beat for him, [name]. I’ll never say it twice.', next: null },
   // After Milo's death, when you come back out
   el_gone: { who: 'elster', text: 'You came back on your own.', next: 'el_gone2' },
   el_gone2: { who: 'you', text: 'He…', branch: [{ if: is('goodbye', 'elster'), next: 'el_gone3' }], next: 'el_gone5' },
@@ -164,8 +193,8 @@ export const dialogue = {
   mi_silent: { who: 'spirit', shot: 'spirit', text: 'You don’t have to say it. It heard you count before.', branch: [{ if: is('cpr', 'yes'), next: 'mi_open' }], next: 'mi_silent2' },
   mi_silent2: { who: 'spirit', shot: 'spirit', text: 'Or it heard you not count. It isn’t picky.', next: 'mi_open' },
   mi_open: { who: 'story', cue: 'openTrack15', shot: 'opened', text: 'The bricks let go of each other, one by one, and hang in the air. Behind them it smells of oranges.', next: null },
-  // Milo dies here, whatever the player did. It is never the player's fault.
-  mi_train: { who: 'spirit', shot: 'train', text: 'There. It goes wherever somebody can’t go alone.', next: 'mi_quiet' },
+  // Here Milo goes home if you kept the beat of the massage (saved). Otherwise he dies.
+  mi_train: { who: 'spirit', shot: 'train', text: 'There. It goes wherever somebody can’t go alone.', branch: [{ if: SAVED, next: 'mi_beat' }], next: 'mi_quiet' },
   mi_quiet: { who: 'story', shot: 'spirit', text: 'He turns his head, the way you do when somebody has stopped calling you.', next: 'mi_train2' },
   mi_train2: { who: 'spirit', shot: 'spirit', text: 'I had a breath to finish. I can’t find it any more.', timed: true,
     choices: [
@@ -177,8 +206,21 @@ export const dialogue = {
   mi_remember: { who: 'spirit', shot: 'spirit', text: 'No. But you will. So one of us was here.', next: 'mi_fault' },
   mi_elster: { who: 'spirit', shot: 'spirit', text: 'I know. She pretends she’s cold when she’s worried. Tell her I wasn’t scared.', next: 'mi_fault' },
   mi_nothing: { who: 'spirit', shot: 'spirit', text: 'That’s all right. I’m bad at this part too.', next: 'mi_fault' },
-  mi_fault: { who: 'spirit', shot: 'spirit', text: 'And it wasn’t you. You hear me? My heart was just tired.', branch: [{ if: is('cpr', 'yes'), next: 'mi_hands' }], next: 'mi_fly' },
-  mi_hands: { who: 'spirit', shot: 'spirit', text: 'Your hands were good. They were the last warm thing. Thank you.', next: 'mi_fly' },
+  // He lives
+  mi_beat: { who: 'spirit', shot: 'spirit', text: 'Hear that? Thirty, and thirty. Right on the beat. That’s you. I’ve got a breath to finish.', timed: true,
+    choices: [
+      { text: '“Come with me.”', set: { goodbye: 'come' }, next: 'mi_beat_come' },
+      { text: '“Will you remember this?”', set: { goodbye: 'remember' }, next: 'mi_beat_remember' },
+      { text: '“Elster is waiting for you.”', set: { goodbye: 'elster' }, next: 'mi_beat_elster' }],
+    silence: { set: { goodbye: 'silent' }, next: 'mi_beat_nothing' } },
+  mi_beat_come: { who: 'spirit', shot: 'spirit', text: 'If I get on, I don’t wake up. Ask me again when I’ve got shoes on.', next: 'mi_home' },
+  mi_beat_remember: { who: 'spirit', shot: 'spirit', text: 'No. But you will. So one of us was here.', next: 'mi_home' },
+  mi_beat_elster: { who: 'spirit', shot: 'spirit', text: 'I know. She pretends she’s cold when she’s worried. I’d better run.', next: 'mi_home' },
+  mi_beat_nothing: { who: 'spirit', shot: 'spirit', text: 'That’s all right. I’m bad at this part too.', next: 'mi_home' },
+  mi_home: { who: 'story', cue: 'spiritGoesHome', shot: 'back', text: 'He comes apart into something white with wings, and goes back the way you came, very fast, like someone who is late for his own life.', next: null },
+
+  mi_fault: { who: 'spirit', shot: 'spirit', text: 'Don’t carry me around with you. My heart was tired before you came.', branch: [{ if: is('cpr', 'yes'), next: 'mi_hands' }], next: 'mi_fly' },
+  mi_hands: { who: 'spirit', shot: 'spirit', text: 'You lost the beat. Everybody does, the first time. But your hands were the last warm thing. Thank you.', next: 'mi_fly' },
   mi_fly: { who: 'story', cue: 'spiritFlies', shot: 'sky', text: 'He comes apart into something white with wings. It doesn’t go back the way you came. It goes up, over the train, until it is one of the lights.', next: 'mi_gone' },
   mi_gone: { who: 'story', shot: 'sky', text: 'Milo is dead. He was twenty. It is still seven past.', next: null },
 
@@ -195,6 +237,8 @@ export const dialogue = {
   ka_midnight: { who: 'kalle', text: 'Why am I awake?', next: 'ka_m2' },
   ka_m2: { who: 'sommer', shot: 'kalle', text: 'It’s for people who can’t go home, son.', next: null },
   ka_frozen: { who: 'story', shot: 'kalle', text: 'He is stopped in the middle of a word. His eyes are shut. You could count his teeth.', next: null },
+  ho_calm: { who: 'story', shot: 'hothead', text: 'He is holding back his own friends, arms wide. From this close he looks about nineteen.', next: null },
+  cr_calm: { who: 'story', shot: 'crew1', text: 'Open hands, no helmet strap done up, a half smile that isn’t one. It worked.', next: null },
   ho_frozen: { who: 'story', shot: 'hothead', text: 'His fist is stopped in the air. From this close he doesn’t look angry. He looks about nineteen.', next: null },
   cr_frozen: { who: 'story', shot: 'crew1', text: 'Both hands full of somebody’s scarf. Nobody trained for this part.', next: null },
   de_gone: { who: 'story', shot: 'derya', text: 'Her hand is still on Milo’s shoulder. She did everything right. She doesn’t know yet.', next: null },

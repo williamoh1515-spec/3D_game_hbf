@@ -1,6 +1,8 @@
 // Everything drawn over the 3D view: thoughts, dialogue, choices, prompts, words and menus.
 import { act } from '../core/input.js';
-import { wait, time } from '../core/clock.js';
+import { wait, exactTime } from '../core/clock.js';
+import { config } from '../config.js';
+import { onBeat, timing } from '../story/rhythm.js';
 import { holds } from '../story/rules.js';
 import { words, recap } from '../data/objects.js';
 
@@ -18,15 +20,18 @@ export const ui = {
   goal(text) { if ($('goal').textContent !== text) { $('goal').textContent = text; } },
   bag(state) { $('bag').replaceChildren(...state.words.map(w => { const s = el('span', 'word'); s.append(el('b', '', words[w][0]), ' ' + words[w][1]); return s; })); $('count').textContent = `${state.words.length} of ${Object.keys(words).length} words`; },
   say(name, text) { ui.line(name, text); show($('more'), true); return new Promise(done => { onward = done; }); },
-  // The cardiac massage. Every press counts, so nobody can fail. Sommer only says whether the rhythm is right.
+  // The cardiac massage. Resolves with the share of presses that were on the beat, from 0 to 1.
   count(spec, onPress) {
-    $('pulse').style.setProperty('--beat', 60 / spec.bpm + 's'); $('number').textContent = '0'; $('hint').textContent = spec.start; show($('press'), true); show($('more'), false); $('pulse').focus({ preventScroll: true });
-    return new Promise(done => { massage = { spec, onPress, n: 0, last: 0, gap: 0, done }; });
+    $('pulse').style.setProperty('--beat', 60 / spec.bpm + 's'); $('number').textContent = '0'; $('hint').textContent = spec.start; $('timing').textContent = ''; $('press').className = 'on'; show($('more'), false); $('pulse').focus({ preventScroll: true });
+    return new Promise(done => { massage = { spec, onPress, at: [], done }; });
   },
   press() {
-    const m = massage; if (!m) return false; const now = time(), beat = 60 / m.spec.bpm;
-    if (m.last) { m.gap = m.gap ? m.gap * 0.6 + (now - m.last) * 0.4 : now - m.last; if (m.n > 2) $('hint').textContent = m.gap > beat * 1.35 ? m.spec.slow : m.gap < beat * 0.6 ? m.spec.fast : m.spec.good; }
-    m.last = now; m.n++; $('number').textContent = m.n; m.onPress(m.spec.beats.find(b => b.at === m.n)); if (m.n >= m.spec.to) { massage = null; wait(1.4).then(() => { show($('press'), false); m.done(); }); } return true;
+    const m = massage; if (!m) return false; const { spec, at } = m, gap = exactTime() - at.at(-1); at.push(exactTime()); const n = at.length;
+    if (n > 1) {
+      const good = onBeat(gap, spec.bpm, config.massageTolerance), score = timing(at, spec.bpm, config.massageTolerance);
+      $('hint').textContent = good ? spec.good : gap > 60 / spec.bpm ? spec.slow : spec.fast; $('press').className = good ? 'on good' : 'on off'; $('timing').textContent = `On the beat: ${Math.floor(score * 100)}%. Milo needs ${config.massageNeed * 100}%.`;
+    }
+    $('number').textContent = n; m.onPress(spec.beats.find(b => b.at === n)); if (n >= spec.to) { massage = null; wait(2.2).then(() => { show($('press'), false); m.done(timing(at, spec.bpm, config.massageTolerance)); }); } return true;
   },
   line(name, text) { $('name').textContent = name; $('line').textContent = text; show($('talk'), true); show($('more'), false); },
   quiet() { show($('talk'), false); $('choices').replaceChildren(); show($('timer'), false); },

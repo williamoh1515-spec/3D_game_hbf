@@ -30,6 +30,7 @@ export const words = { platz: ['Platz', 'space, make way'], ausgang: ['Ausgang',
 
 // The line in the corner. The first one that holds is shown.
 export const goals = [
+  { if: [{ flag: 'goodbye' }, { flag: 'saved', is: 'yes' }], text: 'Milo is on his way back to his breath. The lit door of the train is open.' },
   { if: { flag: 'goodbye' }, text: 'Milo is gone. The lit door of the train is open. Elster is still outside.' },
   { if: { flag: 'fifteen' }, text: 'There is a platform where there was a wall. Follow Milo.' },
   { if: { place: 'station' }, text: 'Follow Milo’s spirit through the hall. He won’t wait.' },
@@ -50,10 +51,16 @@ export const recap = [
   { if: { flag: 'wall', is: 'opened' }, text: 'The red wall opened, and Kalle woke up at seven past.' },
   { if: { flag: 'wall', is: 'pushed' }, text: 'You made a gap with your own face.' },
   { if: { flag: 'fifteen' }, text: 'You followed Milo’s spirit through a wall.' },
-  { if: { flag: 'wall', is: 'alone' }, text: 'Nobody made room. The firefighters had to fight their way in.' },
+  { if: [{ flag: 'wall', is: 'alone' }, { flag: 'crew', is: 'calm', not: true }], text: 'Nobody made room. The firefighters had to fight their way in.' },
   { if: { flag: 'fight', is: 'ducked' }, text: 'Three fans went for you. You covered your head.' },
   { if: { flag: 'fight', is: 'pushed' }, text: 'Three fans went for you. You pushed back.' },
   { if: { flag: 'fight', is: 'shouted' }, text: 'Three fans went for you. You told them to look at the boy.' },
   { if: { flag: 'fight', is: 'hit' }, text: 'Three fans went for you. You didn’t move in time.' },
-  { if: { flag: 'goodbye' }, text: 'Milo died at seven past midnight. He was twenty. You were with him.' },
+  { if: { flag: 'crew', is: 'calm' }, text: 'You led the firefighters to the boy, and nobody had to fight.' },
+  { if: { flag: 'crew', is: 'siren' }, text: 'You asked for the siren. The siren started the fight.' },
+  { if: { flag: 'crew', is: 'blamed' }, text: 'You shouted at the firefighters. The fight started there.' },
+  { if: { flag: 'crew', is: 'silent' }, text: 'You didn’t tell the firefighters where to go. The fight started there.' },
+  { if: { flag: 'saved', is: 'yes' }, text: 'You kept the beat. Milo lives because of it.' },
+  { if: [{ flag: 'goodbye' }, { flag: 'saved', is: 'no' }], text: 'You lost the beat of the massage.' },
+  { if: [{ flag: 'goodbye' }, { flag: 'saved', is: 'yes', not: true }], text: 'Milo died at seven past midnight. He was twenty. You were with him.' },
 ];

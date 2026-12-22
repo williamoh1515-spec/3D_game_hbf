@@ -7,7 +7,7 @@ export function makeCues({ W, night, spirit, station, actors, sound, ui, applyPa
   const put = (p, x, z, face, pose = 'stand') => { p.root.visible = true; p.path = null; p.speed = 0; p.beat = 0; p.root.position.set(x, 0, z); p.root.rotation.y = p.face = face; p.pose = pose; };
   // Runs to a spot, then takes a pose there.
   const charge = (p, x, z, face, pose, speed = 4) => p.goTo(x, z, speed).then(() => { p.root.rotation.y = p.face = face; p.pose = pose; });
-  const fans = () => { put(cast.hothead, -7.6, -9.2, 0); put(cast.fan2, -5.6, -9.2, 0); put(cast.fan3, -10.4, -9.1, 0); };
+  const fans = () => { cast.crew1.root.visible = false; put(cast.hothead, -7.6, -9.2, 0); put(cast.fan2, -5.6, -9.2, 0); put(cast.fan3, -10.4, -9.1, 0); };
   const beside = () => put(you, -7.5, 1.9, -2.3);
   return {
     async scream() { sound.scream(); actors.place(getState(), ['elster', 'milo']); await wait(0.7); },
@@ -18,6 +18,13 @@ export function makeCues({ W, night, spirit, station, actors, sound, ui, applyPa
     async goToKalle() { put(you, -8.35, -7.7, -2.3); await wait(0.3); },
     async openWall() { night.setGap(1.9); cast.kalle.goTo(-11.6, -8.3, 2).then(() => { cast.kalle.face = 0.9; }); await wait(1.2); },
     async pushWall() { put(you, night.GAP, -7.4, Math.PI); night.setGap(0.9); you.goTo(night.GAP, -9.4, 1.2); sound.thud(); await wait(1); },
+    async crewAsks() { put(you, -7.4, -5.3, Math.PI - 0.46); you.lookAt = null; put(cast.crew1, -7.4, -9, 0); if (night.gap < 0.4) night.setGap(0.4); await charge(cast.crew1, -6.6, -6.9, -0.46, 'stand', 3); },
+    async horn() { sound.siren(); sound.low(); await wait(0.8); },
+    async crewCalms() {
+      const { crew1, crew2, crew3 } = cast; if (night.gap < 0.9) night.setGap(0.9); put(you, -7.4, -5.3, Math.PI); put(cast.hothead, -7.6, -9.2, 0); put(cast.fan2, -6.2, -9.2, 0); put(cast.fan3, -11.2, -9.1, 0); put(crew2, -9.2, -9.4, 0); put(crew3, -9.7, -9.4, 0);
+      charge(cast.hothead, -7.4, -8, 0, 'stand', 3); charge(cast.fan2, -6.1, -8.2, -0.3, 'stand', 3); charge(cast.fan3, -11.3, -8, 0.3, 'stand', 3); charge(crew1, -7.6, -6.6, Math.PI, 'stand', 3); charge(crew2, -8.6, -7.2, Math.PI, 'stand', 3); charge(crew3, -10.4, -7.2, Math.PI, 'stand', 3); await wait(1.2);
+    },
+    fansHoldBack() { const h = cast.hothead; h.root.rotation.y = h.face = Math.PI; h.pose = 'hold'; },
     async fansBlock() { fans(); charge(cast.hothead, -7.4, -7.7, 0, 'shove'); charge(cast.fan2, -4.9, -7.2, -1.57, 'punch'); charge(cast.fan3, -11.7, -6.3, 1.57, 'punch'); sound.thud(); await wait(0.9); },
     async fansAttack() { fans(); put(you, -7.4, -5.9, Math.PI); sound.mood('crisis'); charge(cast.hothead, -7.4, -7.6, 0, 'stand'); charge(cast.fan2, -6, -6.9, -0.95, 'stand'); charge(cast.fan3, -8.8, -6.9, 0.95, 'stand'); await wait(1); },
     async swing() { charge(cast.hothead, -7.4, -6.75, 0, 'punch', 3); charge(cast.fan2, -6.35, -6.4, -1.1, 'shove', 3); charge(cast.fan3, -8.45, -6.4, 1.1, 'shove', 3); you.pose = 'guard'; sound.thud(); await wait(0.4); },
@@ -43,6 +50,7 @@ export function makeCues({ W, night, spirit, station, actors, sound, ui, applyPa
     async goOutside() { await ui.fade(true); setPlace('square'); applyPart(); arrive('doors'); await wait(0.3); await ui.fade(false); },
     atWall() { put(you, 1.3, -13.6, Math.PI); you.lookAt = null; },
     async openTrack15() { station().openWall(); sound.spirit(); sound.low(); await wait(1.4); },
+    async spiritGoesHome() { spirit.fly(true); sound.spirit(); await wait(0.8); },
     async spiritFlies() { spirit.fly(); sound.spirit(); await wait(0.8); },
     reachTrain() { endGame(); },
   };

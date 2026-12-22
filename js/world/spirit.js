@@ -26,7 +26,7 @@ export function makeSpirit(scene, onReach, onSay) {
   const trail = new THREE.Points(new THREE.BufferGeometry().setAttribute('position', new THREE.BufferAttribute(pos, 3)), new THREE.PointsMaterial({ map: dot, size: 0.42, color: '#d2e6ff', transparent: true, depthWrite: false, blending: THREE.AdditiveBlending })); trail.frustumCulled = false; scene.add(trail);
   // The white bird he turns into
   const bird = new THREE.Group(), feather = new THREE.MeshBasicMaterial({ color: '#f4f8ff', side: THREE.DoubleSide }), tri = pts => { const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(pts, 3)); return new THREE.Mesh(g, feather); };
-  const wings = [-1, 1].map(s => { const w = tri([0, 0, 0.12, 0, 0, -0.14, s * 0.55, 0.02, -0.12]); bird.add(w); return w; }); const body = new THREE.Mesh(new THREE.SphereGeometry(0.07, 10, 8), feather); body.scale.set(0.8, 0.8, 2.4); bird.add(body, tri([-0.07, 0, -0.32, 0.07, 0, -0.32, 0, 0, -0.1])); bird.visible = false; scene.add(bird); let flight = 0;
+  const wings = [-1, 1].map(s => { const w = tri([0, 0, 0.12, 0, 0, -0.14, s * 0.55, 0.02, -0.12]); bird.add(w); return w; }); const body = new THREE.Mesh(new THREE.SphereGeometry(0.07, 10, 8), feather); body.scale.set(0.8, 0.8, 2.4); bird.add(body, tri([-0.07, 0, -0.32, 0.07, 0, -0.32, 0, 0, -0.1])); bird.visible = false; scene.add(bird); let flight = 0, home = false;
 
   let path = null, index = 0;
   const S = { person: p,
@@ -40,10 +40,11 @@ export function makeSpirit(scene, onReach, onSay) {
       const from = path[Math.max(0, index - 1)].at; p.root.position.set(from[0], 0, from[1]); if (index === path.length) p.root.visible = false;
     },
     rise(x, z) { path = paths.square; index = 0; p.root.visible = true; p.root.position.set(x, 0, z); p.root.rotation.y = 0.4; ghost.uniforms.fade.value = 0; },
-    fly() { flight = 0.001; bird.visible = true; bird.position.copy(p.root.position).setY(1.3); },
+    // Up over the train, or home to his body
+    fly(back) { home = back; flight = 0.001; bird.visible = true; bird.position.copy(p.root.position).setY(1.3); },
     update(dt, t, you, state, free) {
       ghost.uniforms.fade.value = flight ? Math.max(0, 1 - flight * 1.6) : Math.min(1, ghost.uniforms.fade.value + dt * 0.8);
-      if (flight) { flight += dt; bird.position.x += dt * -0.3; bird.position.y += dt * 1.1; bird.position.z -= dt * 1.5; bird.rotation.set(-0.5, 2.95, 0, 'YXZ'); wings.forEach((w, i) => { w.rotation.z = Math.sin(t * 9) * 0.8 * (i ? 1 : -1); }); if (flight > 1) p.root.visible = false; if (flight > 14) bird.visible = false; }
+      if (flight) { flight += dt; bird.position.x += dt * (home ? -0.9 : -0.3); bird.position.y += dt * (home ? 0.5 : 1.1); bird.position.z += dt * (home ? 3.2 : -1.5); bird.rotation.set(home ? -0.15 : -0.5, home ? -0.27 : 2.95, 0, 'YXZ'); wings.forEach((w, i) => { w.rotation.z = Math.sin(t * 9) * 0.8 * (i ? 1 : -1); }); if (flight > 1) p.root.visible = false; if (flight > 14) bird.visible = false; }
       if (p.root.visible) {
         const q = p.root.position, gap = Math.hypot(q.x - you.root.position.x, q.z - you.root.position.z);
         if (path && free && !flight) {

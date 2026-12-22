@@ -38,6 +38,7 @@ export function makeCamera(getSolids, cast) {
     opened() { want.set(-1.4, 1.7, -10.4); look.set(0.8, 2, -24); return 58; },
     train() { want.set(-1.6, 1.7, -29.6); look.set(4.6, 1.5, -36); return 50; },
     rise() { want.set(-5.6, 1.6, -1.5); look.set(-9, 1.05, 1); return 46; },
+    back() { want.set(1.2, 1.5, -38.2); look.set(2.4, 2, -30); return 50; },
     sky() { want.set(0.6, 1.1, -28.8); look.set(2.6, 4.6, -40); return 58; },
     title() { want.set(-3.2, 1.7, -7.8); look.set(-9.5, 7.2, 14); return 60; },
   };

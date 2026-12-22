@@ -6,7 +6,7 @@ export function applyEffects(e) {
   for (const [k, v] of Object.entries(e.set || {})) setFlag(k, v);
   if (e.learn) learnWord(e.learn);
 }
-// stage shows things: say(node), choose(choices, node), cue(name), shot(node), count(spec)
+// stage shows things: say(node), choose(choices, node), cue(name), shot(node), count(spec), which answers true when it went well
 export async function runDialogue(id, nodes, stage) {
   while (id) {
     const node = nodes[id];
@@ -14,7 +14,7 @@ export async function runDialogue(id, nodes, stage) {
     applyEffects(node);
     stage.shot(node);
     if (node.cue) { await stage.cue(node.cue); stage.shot(node); }
-    if (node.count) await stage.count(node.count);
+    if (node.count) { const result = await stage.count(node.count) ? node.well : node.badly; applyEffects(result); if (result.note) stage.note(result.note); id = result.next; continue; }
     if (node.text) await stage.say(node);
     if (node.choices) {
       const options = openChoices(node, getState());

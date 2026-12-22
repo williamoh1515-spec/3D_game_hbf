@@ -3,7 +3,7 @@ import * as THREE from 'three';
 import { config } from './config.js';
 import { getState, onChange, resetState, loadState } from './core/state.js';
 import { getMode, setMode, onMode, togglePause } from './core/mode.js';
-import { advance, time } from './core/clock.js';
+import { advance, time, wait } from './core/clock.js';
 import { startInput, onAction } from './core/input.js';
 import { first, holds } from './story/rules.js';
 import { runDialogue, applyEffects } from './story/runner.js';
@@ -36,7 +36,7 @@ function applyPart() {
   const s = getState(), indoors = s.place === 'station', midnight = s.part === 2, mood = midnight ? 'miracle' : 'night';
   W.setMood(mood); sound.mood(mood); W.setTime(midnight ? 0 : 23, midnight ? 7 : 58); W.lights.visible = midnight; night.violin.visible = !midnight;
   W.ambulance.position.x = midnight ? night.GAP + 0.4 : 60; W.ambulance.userData.siren = W.engine.userData.siren = midnight;
-  night.setGap(midnight ? { opened: 1.9, pushed: 0.9 }[s.flags.wall] || 0 : 0, true); actors.place(s); night.risen = !!s.flags.track15; night.breathed = false; spirit.place(s);
+  night.setGap(midnight ? { opened: 1.9, pushed: 0.9 }[s.flags.wall] || 0 : 0, true); actors.place(s); night.risen = !!s.flags.track15 && !(s.flags.goodbye && s.flags.saved === 'yes'); night.breathed = false; spirit.place(s);
   square.visible = !indoors; inside.visible = indoors;
   if (indoors) { station().enter(scene); if (s.flags.fifteen) station().openWall(true); else station().closeWall(); }
 }
@@ -58,7 +58,7 @@ async function talk(id, partner) {
   await runDialogue(id, dialogue, {
     shot(n) { const who = cast[n.who] || you; eye.setShot(n.shot || 'close', who, who === you ? partner : you); },
     async say(n) { const who = cast[n.who]; if (who) who.talking = true; $('talk').classList.toggle('story', n.who === 'story'); if (n.choices) { ui.say(nameOf(n.who), fill(n.text)); return; } await ui.say(nameOf(n.who), fill(n.text)); if (who) who.talking = false; },
-    count: spec => ui.count(spec, beat => { you.push = 1; sound.beat(); if (beat) { $('talk').classList.remove('story'); ui.line(nameOf(beat.who), beat.text); } }),
+    async count(spec) { let on = true; (async () => { for (let at = time(); on; await wait(Math.max(0.05, (at += 60 / spec.bpm) - time()))) sound.tock(); })(); const score = await ui.count(spec, beat => { you.push = 1; sound.beat(); if (beat) { $('talk').classList.remove('story'); ui.line(nameOf(beat.who), beat.text); } }); on = false; return score >= config.massageNeed; },
     async choose(options, node) { const i = await ui.choose(options, node.timed ? config.choiceSeconds * config.choicePace[pace] : Infinity, node.urgent); for (const c of Object.values(cast)) c.talking = false; return i; },
     cue: async name => { ui.quiet(); await cue(name); }, note: ui.note,
   });

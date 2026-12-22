@@ -62,6 +62,7 @@ export function makePerson(b, simple = false) {
   const p = { root, head, pose: 'stand', speed: 0, talking: false, phase: Math.random() * 6, lookAt: null, path: null, push: 0, beat: 0 };
   const target = { hy: 0.9, tilt: 0, chest: 0, chestZ: 0, legL: 0, legR: 0, kL: 0, kR: 0, aL: 0, aR: 0, eL: 0, eR: 0, aLz: 0.09, aRz: 0.09, headX: 0 }, cur = { ...target };
   const POSES = {
+    hold: { aLz: 1.35, aRz: 1.35, eL: -0.3, eR: -0.3, legL: -0.15, legR: 0.15, chest: -0.05 },
     punch: { aR: -1.5, eR: -0.08, aL: -0.9, eL: -1.9, chest: 0.22, legL: -0.5, legR: 0.4, kL: 0.5, kR: 0.25, hy: 0.86 }, shove: { aL: -1.4, aR: -1.45, eL: -0.25, eR: -0.2, chest: 0.32, legL: -0.55, legR: 0.45, kL: 0.6, kR: 0.2, hy: 0.85 }, guard: { aL: -1.7, aR: -1.6, eL: -2, eR: -2.1, chest: 0.3, legL: -0.45, legR: -0.1, kL: 0.8, kR: 0.5, hy: 0.8, headX: 0.35 },
     stand: {}, doze: { hy: 0.42, legL: -1.35, legR: -1.45, kL: 1.3, kR: 1.4, chest: 0.42, chestZ: 0.12, headX: 0.5, aL: -0.55, aR: -0.5, eL: -0.6, eR: -0.7 },
     sit: { hy: 0.5, legL: -1.5, legR: -1.42, kL: 1.5, kR: 1.35, chest: 0.14, aL: -0.55, aR: -0.6, eL: -0.75, eR: -0.65 },

@@ -23,6 +23,7 @@ export const sound = {
   low: safe(() => { tone(55, ctx.currentTime, 3.5, 0.4); tone(58, ctx.currentTime, 3.5, 0.25); }), siren: safe(() => { for (let i = 0; i < 6; i++) tone(i % 2 ? 580 : 435, ctx.currentTime + i * 0.55, 0.62, 0.05, 'triangle'); }),
   scream: safe(() => { const o = tone(720, ctx.currentTime, 0.9, 0.09, 'sawtooth'); o.frequency.linearRampToValueAtTime(980, ctx.currentTime + 0.25); o.frequency.linearRampToValueAtTime(560, ctx.currentTime + 0.9); }),
   spirit: safe(() => { [76, 79, 83, 88, 91].forEach((n, i) => tone(hz(n), ctx.currentTime + i * 0.13, 2.4, 0.035)); }),
+  tock: safe(() => tone(880, ctx.currentTime, 0.07, 0.07)), // the beat to follow in the massage
   beat: safe(() => { tone(62, ctx.currentTime, 0.18, 0.5); noise(0.06, 0.16, 240); }),
   // one long violin note, held while the clock stands still
   hold: safe(() => { for (const f of [659, 661.5, 329.6]) tone(f, ctx.currentTime, 7, 0.035, 'sawtooth'); }),

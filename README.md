@@ -23,6 +23,8 @@ Then open http://localhost:8000. After you change a file, reload the page.
 | How fast he walks | `spiritSpeed` in `js/config.js` |
 | Objects, German words, goals, the summary at the end | `js/data/objects.js` |
 | Time to answer, walking speed, camera, reach, size of the crowd | `js/config.js` |
+| How good the massage must be to save Milo | `massageNeed` and `massageTolerance` in `js/config.js` |
+| What starts or avoids the fight | `crew_ask` in `js/data/dialogue.js` |
 | The cardiac massage: how many presses, how fast, which thoughts | `thirty_count` in `js/data/dialogue.js` |
 | Light and colors before and after midnight | `MOODS` at the top of `js/world/square.js` |
 | Buildings, trees, vehicles | `js/world/square.js` |

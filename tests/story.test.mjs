@@ -3,6 +3,7 @@ import { dialogue } from '../js/data/dialogue.js';
 import { people } from '../js/data/people.js';
 import { objects, words, goals, recap } from '../js/data/objects.js';
 import { paths } from '../js/data/paths.js';
+import { timing } from '../js/story/rhythm.js';
 import { holds, openChoices } from '../js/story/rules.js';
 
 import { readFileSync } from 'node:fs';
@@ -21,12 +22,14 @@ for (const [place, stops] of Object.entries(paths)) for (const s of stops) { s.s
 [...goals, ...recap].forEach(g => cond(g.if));
 if (goals.at(-1).if) fail('goals need a default');
 while (queue.length) { const id = queue.shift(), n = dialogue[id]; effects(n, id); if (n.who && !ids.has(n.who)) fail(`${id}: unknown speaker ${n.who}`); go(n.next, id); n.branch?.forEach(b => { cond(b.if); go(b.next, id); });
-  if (n.count) { let last = 0; for (const b of n.count.beats) { if (b.at <= last || b.at > n.count.to) fail(`${id}: beat ${b.at} is out of order`); last = b.at; if (!ids.has(b.who)) fail(`${id}: unknown speaker ${b.who}`); } }
+  if (n.count) { for (const k of ['well', 'badly']) { if (!n[k]) fail(`${id}: count without ${k}`); else { effects(n[k], id); go(n[k].next, id); } } let last = 0; for (const b of n.count.beats) { if (b.at <= last || b.at > n.count.to) fail(`${id}: beat ${b.at} is out of order`); last = b.at; if (!ids.has(b.who)) fail(`${id}: unknown speaker ${b.who}`); } }
   if (n.cue && !cueNames.has(n.cue)) fail(`${id}: unknown cue ${n.cue}`);
   if (n.shot && !shotNames.has(n.shot) && !ids.has(n.shot)) fail(`${id}: unknown shot ${n.shot}`);
   if (n.choices) { n.choices.forEach(c => { cond(c.if); effects(c, id); go(c.next, id); }); if (n.timed && !n.silence) fail(`${id}: timed choice without silence`); if (n.silence) { effects(n.silence, id); go(n.silence.next, id); } if (openChoices(n, { flags: {}, words: [], items: [], part: 1, place: 'square' }).length < 2) fail(`${id}: fewer than two choices are always open`); } }
 for (const id of Object.keys(dialogue)) if (!reached.has(id)) fail(`${id} can never be reached`);
 for (const r of read) { const [f, v] = r.split('='); if (!written[f] || (v !== undefined && !written[f].has(v))) fail(`flag ${r} is read but never set`); }
 if (!holds([{ flag: 'a', is: 1 }, { word: 'w', not: true }], { flags: { a: 1 }, words: [], items: [] })) fail('rules: conditions are broken');
+const presses = gap => Array.from({ length: 30 }, (_, i) => i * gap); // 110 a minute is one press every 0.545 s
+if (timing(presses(0.545), 110, 0.07) !== 1 || timing(presses(0.7), 110, 0.07) !== 0 || timing(presses(0.4), 110, 0.07) !== 0) fail('rhythm: the timing of the massage is judged wrongly');
 if (errors.length) { console.error(errors.join('\n')); process.exit(1); }
 console.log(`Story is sound: ${reached.size} lines, ${people.length} people, ${objects.length} objects.`);
