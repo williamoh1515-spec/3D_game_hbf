@@ -28,7 +28,12 @@ Then open http://localhost:8000. After you change a file, reload the page.
 | The cardiac massage: how many presses, how fast, which thoughts | `thirty_count` in `js/data/dialogue.js` |
 | Light and colors before and after midnight | `MOODS` at the top of `js/world/square.js` |
 | Buildings, trees, vehicles | `js/world/square.js` |
-| Station hall, the wall, track 15 and its train | `js/world/station.js` |
+| Shops, stairs, clock and frozen people in the walkway | `js/world/concourse.js` (`SHOPS` and `PEOPLE` at the top) |
+| Platforms, the wall, track 15 | `js/world/station.js` |
+| Trains | `js/world/train.js` |
+| Benches, bins, machines, plants, suitcases | `js/world/props.js` |
+| Small things on the square: cafés, taxis, litter | `js/world/dressing.js` |
+| Who bumps into whom | `js/world/collide.js` |
 | How the spirit glows, his lights, the white bird | `js/world/spirit.js` |
 | Football fans, red smoke, bicycles, violin case | `js/world/night.js` |
 | Where the camera stands in a conversation | `SHOTS` in `js/world/camera.js` |

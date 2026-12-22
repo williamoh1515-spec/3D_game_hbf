@@ -24,11 +24,11 @@ import { sound } from './sound.js';
 const $ = id => document.getElementById(id);
 const scene = new THREE.Scene(), square = new THREE.Group(), inside = new THREE.Group(); scene.add(square, inside);
 const W = buildWorld(square, scene), night = buildNight(square, W), actors = buildActors(scene), { cast, you } = actors;
-const spirit = makeSpirit(scene, id => talk(id, spirit.person), text => ui.call('Milo', text)); cast.spirit = spirit.person;
 // The station is built the first time somebody walks in.
 let built = null; const station = () => built ||= buildStation(inside, W, bake);
 const here = () => getState().place === 'station' ? station() : W;
-const eye = makeCamera(() => here().solids, cast), view = makeRenderer($('view'), scene, eye.cam);
+const spirit = makeSpirit(scene, id => talk(id, spirit.person), text => ui.call('Milo', text), here); cast.spirit = spirit.person;
+const eye = makeCamera(here, cast), view = makeRenderer($('view'), scene, eye.cam);
 let pace = 'normal', target = null, stride = 0;
 
 // Show the part of the night that the story has reached: 1 is before midnight, 2 is seven past.
@@ -40,8 +40,8 @@ function applyPart() {
   square.visible = !indoors; inside.visible = indoors;
   if (indoors) { station().enter(scene); if (s.flags.fifteen) station().openWall(true); else station().closeWall(); }
 }
-const ARRIVALS = { start: [0, 10.2, Math.PI, 0.62], doors: [0, 10.6, Math.PI, 0.3], station: [0, 15.6, Math.PI, 0.12] }; // x, z, direction, camera
-function arrive(at = 'start') { const [x, z, face, yaw] = ARRIVALS[at]; you.path = null; you.pose = 'stand'; you.root.position.set(x, 0, z); you.root.rotation.y = face; eye.state.yaw = yaw; eye.state.pitch = 0.1; }
+const ARRIVALS = { start: [0, 10.2, Math.PI, 0.62], doors: [0, 10.6, Math.PI, 0.3], station: [0, 43.6, Math.PI, 0.12] }; // x, z, direction, camera
+function arrive(at = 'start') { const [x, z, face, yaw] = ARRIVALS[at]; you.path = null; you.pose = 'stand'; you.root.position.set(x, here().height?.(x, z) || 0, z); you.root.rotation.y = face; eye.state.yaw = yaw; eye.state.pitch = 0.1; }
 const refresh = () => { const s = getState(); ui.goal(first(goals, s).text); ui.bag(s); };
 onChange(what => { refresh(); if (what.word) { sound.word(); ui.note('New word learned'); } });
 
@@ -77,6 +77,7 @@ function reachable() {
 function findTarget() {
   const p = you.root.position, fx = Math.sin(you.root.rotation.y), fz = Math.cos(you.root.rotation.y), dots = []; let best = null, score = 1e9;
   for (const o of reachable()) {
+    if (o.at.y < p.y - 0.8 || o.at.y > p.y + 4) continue; // on another floor
     const dx = o.at.x - p.x, dz = o.at.z - p.z, d = Math.hypot(dx, dz), sc = o.at.clone().project(eye.cam), x = (sc.x + 1) / 2 * innerWidth, y = (1 - sc.y) / 2 * innerHeight, seen = sc.z < 1 && Math.abs(sc.x) < 1;
     if (d < o.reach && seen) { const k = d - (dx * fx + dz * fz) / (d || 1) * 0.8; if (k < score) { score = k; best = { ...o, x, y }; } }
     if (seen && d < 13) dots.push({ x, y, a: Math.min(1, (13 - d) / 5), o: o.name });
@@ -111,7 +112,7 @@ function step(dt) {
   const mode = getMode();
   if (mode !== 'paused') {
     advance(dt); ui.tickTimer(dt);
-    if (mode === 'explore') { if (!busy) movePlayer(you, eye.state.yaw, dt, here(), cast); stride += you.speed * dt; if (stride > 0.85) { stride = 0; sound.step(); } } else if (!you.path) you.speed = 0;
+    if (mode === 'explore') { if (!busy) movePlayer(you, eye.state.yaw, dt, here(), actors.everybody()); stride += you.speed * dt; if (stride > 0.85) { stride = 0; sound.step(); } } else if (!you.path) you.speed = 0;
     actors.update(dt, time()); if (here() === W) { W.tick(dt, time(), you.root.position); night.tick(dt, time()); } else here().tick(dt, time(), you.root.position);
     spirit.update(dt, time(), you, getState(), mode === 'explore' && !busy); eye.update(you, dt, time()); eye.cam.updateMatrixWorld();
     if (mode === 'explore') findTarget(); else { ui.dots([]); ui.prompt(null); }
@@ -130,4 +131,4 @@ let last = performance.now(), running = true;
 function frame(now) { if (running) { const raw = (now - last) / 1000, dt = Math.min(raw, config.maxFrame); last = now; step(dt); view.render(raw < 0.5 ? raw : 0); } requestAnimationFrame(frame); }
 requestAnimationFrame(frame);
 // For the browser console and the tests: look inside, or step the game by hand.
-window.game = { show: applyPart, getState, getMode, step, view, eye, cast, you, W, night, spirit, station, stop() { running = false; }, go() { running = true; last = performance.now(); }, get target() { return target; } };
+window.game = { show: applyPart, getState, getMode, step, view, eye, cast, you, crowd: actors.crowd, W, night, spirit, station, stop() { running = false; }, go() { running = true; last = performance.now(); }, get target() { return target; } };

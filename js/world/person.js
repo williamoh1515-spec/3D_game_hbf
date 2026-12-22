@@ -1,24 +1,35 @@
 // Builds one person out of simple shapes and moves their body.
 import * as THREE from 'three';
+import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { painted } from './paint.js';
 
 const cache = new Map();
-// Painted cloth with a warm rim of light, so people stand out from the square.
-function cloth(color) {
-  if (cache.has(color)) return cache.get(color);
-  const c = new THREE.Color(color), l = c.clone().offsetHSL(0.02, 0.05, 0.09), d = c.clone().offsetHSL(-0.03, 0, -0.09);
-  const m = new THREE.MeshLambertMaterial({ map: painted(color, ['#' + l.getHexString(), '#' + d.getHexString()], { size: 128, n: 200, len: 40, wid: 8, dir: 1.4 }) });
+// Everybody is drawn with one painted cloth. The colors sit in the shapes, so a whole person needs few draws.
+const cloth = color => { if (!cache.has(color)) { const m = new THREE.MeshBasicMaterial(); m.userData.base = new THREE.Color(color); cache.set(color, m); } return cache.get(color); };
+let paintedCloth;
+function clothMaterial() {
+  if (paintedCloth) return paintedCloth;
+  const m = paintedCloth = new THREE.MeshLambertMaterial({ vertexColors: true, map: painted('#f4f2f4', ['#ffffff', '#d6d0dc', '#fff6ea'], { size: 256, n: 420, len: 46, wid: 8, dir: 1.4 }) });
+  // a warm rim of light, so people stand out from the background
   m.onBeforeCompile = s => { s.fragmentShader = s.fragmentShader.replace('#include <opaque_fragment>', 'outgoingLight += vec3(1.,.62,.42) * pow(1. - abs(dot(normalize(normal), normalize(vViewPosition))), 3.) * .2;\n#include <opaque_fragment>'); };
-  m.userData.base = c; cache.set(color, m); return m;
+  return m;
+}
+// Joins shapes into one, with their colors. root: the group they are placed in.
+export function join(meshes, root) {
+  const back = root.matrixWorld.clone().invert(), list = meshes.map(o => { const g = o.geometry.clone().applyMatrix4(back.clone().multiply(o.matrixWorld)), n = g.attributes.position.count; if (!g.attributes.color) { const c = o.material.userData.base, a = new Float32Array(n * 3); for (let i = 0; i < n; i++) c.toArray(a, i * 3); g.setAttribute('color', new THREE.BufferAttribute(a, 3)); } return g; });
+  return mergeGeometries(list);
 }
 // Shapes everybody is made of. People in a crowd get the coarse version.
-const shapes = k => ({
-  ball: new THREE.SphereGeometry(1, 20 / k, 16 / k), cap: new THREE.SphereGeometry(1, 20 / k, 12 / k, 0, 6.3, 0, 1.75), limb: new THREE.CapsuleGeometry(1, 1, Math.ceil(5 / k), 12 / k), box: new THREE.BoxGeometry(1, 1, 1), ring: new THREE.TorusGeometry(1, 0.34, 8 / k, 20 / k), cyl: new THREE.CylinderGeometry(1, 1, 1, 18 / k),
-  torso: new THREE.LatheGeometry([[0.001, -0.06], [0.17, -0.05], [0.185, 0.06], [0.17, 0.2], [0.195, 0.38], [0.18, 0.47], [0.1, 0.53], [0.055, 0.56]].map(p => new THREE.Vector2(...p)), 20 / k),
-  skirt: new THREE.LatheGeometry([[0.27, -0.42], [0.22, -0.15], [0.185, 0.08]].map(p => new THREE.Vector2(...p)), 20 / k),
-});
-const FULL = shapes(1), COARSE = shapes(2);
+const shapes = k => { const n = parts => Math.max(3, Math.round(parts / k)); return {
+  ball: new THREE.SphereGeometry(1, n(20), n(16)), cap: new THREE.SphereGeometry(1, n(20), n(12), 0, 6.3, 0, 1.75), limb: new THREE.CapsuleGeometry(1, 1, n(5), n(12)), box: new THREE.BoxGeometry(1, 1, 1), ring: new THREE.TorusGeometry(1, 0.34, n(8), n(20)), cyl: new THREE.CylinderGeometry(1, 1, 1, n(18)),
+  torso: new THREE.LatheGeometry([[0.001, -0.06], [0.17, -0.05], [0.185, 0.06], [0.17, 0.2], [0.195, 0.38], [0.18, 0.47], [0.1, 0.53], [0.055, 0.56]].map(p => new THREE.Vector2(...p)), n(20)),
+  skirt: new THREE.LatheGeometry([[0.27, -0.42], [0.22, -0.15], [0.185, 0.08]].map(p => new THREE.Vector2(...p)), n(20)),
+}; };
+const FULL = shapes(1), COARSE = shapes(2.6), DOT = new THREE.SphereGeometry(1, 8, 6), SPECK = new THREE.SphereGeometry(1, 5, 3);
 const eyeM = new THREE.MeshBasicMaterial({ color: '#2b2036' }), lipM = new THREE.MeshLambertMaterial({ color: '#9c4a4e' }), whiteM = new THREE.MeshBasicMaterial({ color: '#fff3e6' });
+for (const m of [eyeM, lipM, whiteM]) m.userData.base = m.color;
+
+const mix = (a, c, k) => '#' + new THREE.Color(a).lerp(new THREE.Color(c), k).getHexString();
 
 export function makePerson(b, simple = false) {
   const G = simple ? COARSE : FULL, root = new THREE.Group(), body = new THREE.Group(); root.add(body);
@@ -30,18 +41,28 @@ export function makePerson(b, simple = false) {
   if (b.skirt) part(G.skirt, coat, 0, 0, 0, 1, 1, 0.8, hips);
 
   if (b.apron) part(G.box, cloth(b.apron), 0, 0.16, 0.12, 0.26, 0.42, 0.04, chest);
-  if (b.stripes) for (const y of [0.12, 0.3]) part(G.cyl, new THREE.MeshLambertMaterial({ color: b.stripes, emissive: b.stripes, emissiveIntensity: 0.3 }), 0, y, 0, 0.197, 0.035, 0.143, chest);
-  if (b.button) part(G.ball, new THREE.MeshBasicMaterial({ color: '#f4f6ff' }), 0, 0.3, 0.13, 0.022, 0.022, 0.012, chest);
+  if (b.stripes) for (const y of [0.12, 0.3]) part(G.cyl, cloth(b.stripes), 0, y, 0, 0.197, 0.035, 0.143, chest);
+  if (b.button) part(G.ball, cloth('#f4f6ff'), 0, 0.3, 0.13, 0.022, 0.022, 0.012, chest);
   if (b.badge) part(G.box, whiteM, 0.09, 0.37, 0.13, 0.06, 0.03, 0.02, chest);
   if (b.pack) { part(G.box, cloth(b.pack), 0, 0.27, -0.21, 0.3, 0.4, 0.17, chest); part(G.box, cloth('#f08a5d'), 0, 0.19, -0.31, 0.2, 0.17, 0.06, chest); for (const s of [-1, 1]) part(G.box, cloth(b.pack), s * 0.11, 0.33, 0.112, 0.035, 0.3, 0.03, chest); }
+  if (!simple) { // collar, zip, pockets and hem
+    const seam = cloth(mix(b.coat, '#2a1f3a', 0.35)), edge = cloth(mix(b.coat, '#fff0d8', 0.3));
+    part(G.ring, edge, 0, 0.515, 0.004, 0.078, 0.072, 0.09, chest).rotation.x = 1.5;
+    if (!b.scarf) part(G.box, seam, 0, 0.22, 0.133, 0.009, 0.5, 0.012, chest);
+    for (const s of [-1, 1]) part(G.box, seam, s * 0.1, 0.1, 0.123, 0.075, 0.014, 0.014, chest).rotation.z = s * 0.25;
+    if (!b.skirt) part(G.cyl, seam, 0, -0.035, 0, 0.178, 0.03, 0.13, chest);
+  }
   part(G.limb, skin, 0, 0.56, 0, 0.05, 0.05, 0.05, chest);
   const head = joint(0, 0.62, 0.005, chest);
   part(G.ball, skin, 0, 0.12, 0.01, 0.115, 0.145, 0.125, head);
-  let lids = [], mouth;
-  if (!simple) {
-    for (const s of [-1, 1]) { lids.push(part(G.ball, eyeM, s * 0.043, 0.13, 0.123, 0.0135, 0.019, 0.01, head)); part(G.box, hair, s * 0.045, 0.168, 0.125, 0.036, 0.009, 0.014, head).rotation.z = -s * (b.brow || 0.05); part(G.ball, skin, s * 0.115, 0.115, 0, 0.018, 0.032, 0.022, head); }
-    part(G.ball, skin, 0, 0.098, 0.138, 0.015, 0.025, 0.02, head); mouth = part(G.ball, lipM, 0, 0.055, 0.121, 0.026, 0.007, 0.01, head);
+  const lids = [], face = simple ? SPECK : G.ball;
+  for (const s of [-1, 1]) {
+    const eye = part(face, eyeM, s * 0.043, 0.13, 0.123, 0.0135, 0.019, 0.01, head); lids.push(eye);
+    part(G.box, hair, s * 0.045, 0.168, 0.125, 0.036, 0.009, 0.014, head).rotation.z = -s * (b.brow || 0.05); part(face, skin, s * 0.115, 0.115, 0, 0.018, 0.032, 0.022, head);
+    part(face, cloth(mix(b.skin, '#e8604f', 0.4)), s * 0.066, 0.083, 0.106, 0.021, 0.014, 0.012, head); // warm cheeks
+    if (!simple) part(DOT, whiteM, 0.35, 0.4, 0.75, 0.3, 0.26, 0.4, eye);
   }
+  part(face, skin, 0, 0.098, 0.138, 0.015, 0.025, 0.02, head); const mouth = part(face, lipM, 0, 0.055, 0.121, 0.026, 0.007, 0.01, head);
   if (b.beard) part(G.ball, cloth(b.beard), 0, 0.035, 0.045, 0.092, 0.075, 0.088, head);
   if (b.style !== 'bald') { const c = part(G.cap, hair, 0, 0.14, -0.012, 0.126, 0.145, 0.136, head); c.rotation.x = -0.42; }
   if (b.style === 'curls') for (let i = 0; i < 15; i++) { const a = i * 2.4, r = 0.03 + (i % 5) * 0.022; part(G.ball, hair, Math.cos(a) * r, 0.265 - r * 0.5, Math.sin(a) * r - 0.01, 0.045, 0.042, 0.045, head); }
@@ -53,11 +74,16 @@ export function makePerson(b, simple = false) {
   if (b.scarf) { const s = cloth(b.scarf); const r = part(G.ring, s, 0, 0.555, 0.005, 0.085, 0.085, 0.13, chest); r.rotation.x = 1.57; part(G.box, s, 0.06, 0.36, 0.142, 0.075, 0.34, 0.025, chest); }
   const limb = (x, y, parent, m1, m2, r, l1, l2, foot) => {
     const a = joint(x, y, 0, parent); part(G.limb, m1, 0, -l1 / 2, 0, r, l1 * 0.62, r, a); const k = joint(0, -l1, 0, a); part(G.limb, m2, 0, -l2 / 2, 0, r * 0.82, l2 * 0.6, r * 0.82, k);
-    if (foot) { part(G.ball, shoes, 0, -l2 - 0.005, 0.045, 0.058, 0.045, 0.115, k); } else part(G.ball, skin, 0, -l2 - 0.03, 0, 0.036, 0.05, 0.036, k);
+    if (foot) { part(G.ball, shoes, 0, -l2 - 0.005, 0.045, 0.058, 0.045, 0.115, k); part(G.box, cloth(mix(b.shoes, '#fff6ea', 0.6)), 0, -l2 - 0.04, 0.045, 0.095, 0.02, 0.21, k); if (!simple) part(G.cyl, cloth(mix(b.legs, '#1f1a30', 0.3)), 0, -l2 + 0.05, 0, 0.066, 0.03, 0.066, k); }
+    else { part(G.ball, skin, 0, -l2 - 0.03, 0, 0.034, 0.05, 0.026, k); part(face, skin, x > 0 ? -0.028 : 0.028, -l2 - 0.018, 0.012, 0.012, 0.028, 0.013, k); if (!simple) { for (let i = 0; i < 3; i++) part(DOT, skin, (i - 1) * 0.019, -l2 - 0.072, 0.004, 0.0105, 0.028, 0.011, k); part(G.cyl, cloth(mix(b.coat, '#2a1f3a', 0.35)), 0, -l2 + 0.012, 0, 0.047, 0.03, 0.047, k); } }
     return { a, k };
   };
   const legL = limb(0.085, 0, hips, legs, legs, 0.077, 0.43, 0.43, true), legR = limb(-0.085, 0, hips, legs, legs, 0.077, 0.43, 0.43, true);
   const armL = limb(0.19, 0.425, chest, coat, coat, 0.054, 0.27, 0.24), armR = limb(-0.19, 0.425, chest, coat, coat, 0.054, 0.27, 0.24);
+
+  // Join everything that hangs on the same joint. Eyes and mouth stay apart, because they move.
+  root.updateMatrixWorld(true); const apart = simple ? [] : [...lids, mouth], joints = []; root.traverse(o => { if (!o.isMesh) joints.push(o); });
+  for (const g of joints) { const list = g.children.filter(o => o.isMesh && !apart.includes(o)); if (!list.length) continue; const m = new THREE.Mesh(join(list, g), clothMaterial()); m.castShadow = true; g.remove(...list); g.add(m); }
 
   const p = { root, head, pose: 'stand', speed: 0, talking: false, phase: Math.random() * 6, lookAt: null, path: null, push: 0, beat: 0 };
   const target = { hy: 0.9, tilt: 0, chest: 0, chestZ: 0, legL: 0, legR: 0, kL: 0, kR: 0, aL: 0, aR: 0, eL: 0, eR: 0, aLz: 0.09, aRz: 0.09, headX: 0 }, cur = { ...target };

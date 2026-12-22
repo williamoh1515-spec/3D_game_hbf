@@ -1,6 +1,8 @@
 // The square in front of Hamburg Hauptbahnhof. Plus x is right when you leave the station, minus z is the street.
 import * as THREE from 'three';
-import { makeBuilder } from './build.js';
+import { makeBuilder, makeBits } from './build.js';
+import { makeProps } from './props.js';
+import { dressSquare } from './dressing.js';
 import { canvas, texture, strokes, painted, mat, rnd, pick } from './paint.js';
 
 export const MOODS = {
@@ -11,7 +13,7 @@ export const MOODS = {
 // scene: the group that holds the square. air: the real scene, which owns the fog.
 export function buildWorld(scene, air) {
   const W = { solids: [], bounds: { x0: -21.5, x1: 21.5, z0: -14.6, z1: 12.7 }, update: [], glow: [], lamps: [] };
-  const { put, boxGeo, box, cyl, solid, round, flush } = makeBuilder(W.solids);
+  const kit = makeBuilder(W.solids), bits = makeBits(), { put, boxGeo, box, cyl, solid, round, flush } = kit;
   W.solid = solid; W.round = round;
 
   // Materials
@@ -296,8 +298,9 @@ export function buildWorld(scene, air) {
   W.pigeons = []; const pg = new THREE.MeshLambertMaterial({ color: '#8f93b8' }), pn = new THREE.MeshLambertMaterial({ color: '#4d8f8a' }), pb = new THREE.MeshLambertMaterial({ color: '#ff9f6b' });
   for (let i = 0; i < 9; i++) { const g = new THREE.Group(); const b = new THREE.Mesh(new THREE.SphereGeometry(0.1, 12, 8), pg); b.scale.set(0.8, 0.8, 1.45); b.position.y = 0.15; const t = new THREE.Mesh(new THREE.BoxGeometry(0.08, 0.02, 0.14), pg); t.position.set(0, 0.15, -0.18); const h = new THREE.Group(); h.position.set(0, 0.2, 0.1); const n = new THREE.Mesh(new THREE.SphereGeometry(0.05, 10, 8), pn); n.scale.y = 1.5; n.position.y = 0.04; const k = new THREE.Mesh(new THREE.ConeGeometry(0.014, 0.05, 6), pb); k.rotation.x = 1.57; k.position.set(0, 0.07, 0.06); h.add(n, k); const wings = [-1, 1].map(s => { const w = new THREE.Mesh(new THREE.BoxGeometry(0.2, 0.015, 0.16), pg); w.geometry.translate(s * 0.1, 0, 0); w.position.set(s * 0.05, 0.2, 0); w.visible = false; g.add(w); return w; }); g.add(b, t, h); g.position.set(rnd(-1.5, 3), 0, rnd(-5.5, -2)); g.rotation.y = rnd(6); b.castShadow = true; scene.add(g); W.pigeons.push({ g, h, wings, home: g.position.clone(), p: rnd(6), fly: 0, v: new THREE.Vector3() }); }
 
+  dressSquare(kit, bits, makeProps(kit, bits, W.mats), W.mats);
   // Merge the static world
-  flush(scene);
+  flush(scene); bits.flush(scene);
 
   // Sky, sun, light
   const sky = new THREE.Mesh(new THREE.SphereGeometry(180, 32, 20), new THREE.ShaderMaterial({ side: THREE.BackSide, depthWrite: false, fog: false,

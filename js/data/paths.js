@@ -11,9 +11,15 @@ export const paths = {
     { at: [0, 13.6], done: { flag: 'inside' }, say: [{ text: 'Doors are easy tonight.' }] },
   ],
   station: [
-    { at: [0.6, 11.5] },
-    { at: [0.2, 8.5], say: [{ text: 'Don’t bump into them. They’re all in the middle of something.' }] },
+    { at: [0.4, 40.5] },
+    { at: [1.6, 34], say: [{ text: 'Don’t bump into them. They’re all in the middle of something.' }] },
+    { at: [-0.4, 27] },
+    { at: [0, 23] }, // the top of the stairs
+    { at: [0, 13.4] }, // and the bottom
+    { at: [0.2, 8.5] },
+    { at: [-1.2, 6] },
     { at: [-1.2, 1.2], say: [{ text: 'Eleven, twelve, thirteen, fourteen. This is where everybody stops counting.' }] },
+    { at: [0.95, -2.5] },
     { at: [0.8, -8], say: [{ if: is('milo', 'police'), text: 'You ran to the police for me. I’ve been running the other way for four years.' }, { text: 'I came here with one bag too. It was a blue one.' }] },
     { at: [0, -14], start: 'mi_wall', done: { flag: 'fifteen' } },
     { at: [-0.6, -23], say: [{ text: 'See the flowers? That’s the safety line. Somebody here has manners.' }] },

@@ -1,14 +1,12 @@
 // The night of chapter 1: the wall of football fans, their red smoke, the bicycles and the violin case.
 import * as THREE from 'three';
-import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
-import { makePerson } from './person.js';
+import { makePerson, join } from './person.js';
 import { rnd, canvas, texture } from './paint.js';
 
 // Turns a posed person into one single shape, so that a big crowd stays cheap to draw.
 export function bake(body, pose) {
-  const p = makePerson(body, true); p.pose = pose; p.snap(); p.root.updateMatrixWorld(true); const list = [];
-  p.root.traverse(o => { if (!o.isMesh) return; const g = (o.geometry.index ? o.geometry.toNonIndexed() : o.geometry.clone()).applyMatrix4(o.matrixWorld), c = o.material.userData.base || new THREE.Color('#888'), n = g.attributes.position.count, a = new Float32Array(n * 3); for (let i = 0; i < n; i++) c.toArray(a, i * 3); g.setAttribute('color', new THREE.BufferAttribute(a, 3)); g.deleteAttribute('uv'); list.push(g); });
-  return mergeGeometries(list);
+  const p = makePerson(body, true), list = []; p.pose = pose; p.snap(); p.root.updateMatrixWorld(true); p.root.traverse(o => { if (o.isMesh) list.push(o); });
+  const g = join(list, p.root); g.deleteAttribute('uv'); return g;
 }
 
 export function buildNight(scene, W) {

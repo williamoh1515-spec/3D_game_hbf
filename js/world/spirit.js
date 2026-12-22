@@ -6,11 +6,12 @@ import { config } from '../config.js';
 import { paths } from '../data/paths.js';
 import { people } from '../data/people.js';
 import { first, holds } from '../story/rules.js';
+import { walkAround } from './collide.js';
 import { canvas, texture } from './paint.js';
 
 const STEP = 0.6, HEARD = 10; // meters between two lights, and how far his voice carries
 
-export function makeSpirit(scene, onReach, onSay) {
+export function makeSpirit(scene, onReach, onSay, here) {
   const p = makePerson(people.find(x => x.id === 'milo').body), still = matchMedia('(prefers-reduced-motion: reduce)').matches;
   p.data = { id: 'spirit', name: 'Milo' };
   const ghost = new THREE.ShaderMaterial({ transparent: true, uniforms: { fade: { value: 1 } },
@@ -21,7 +22,8 @@ export function makeSpirit(scene, onReach, onSay) {
   const lamp = new THREE.PointLight('#a9c8ff', 9, 7, 1.5); lamp.position.y = 1.2; p.root.add(lamp); scene.add(p.root); p.root.visible = false;
   // The lights he leaves on the ground
   const N = 260, pos = new Float32Array(N * 3).fill(-99); let head = 0, walked = 0;
-  const light = (x, z) => { const s = head % 2 ? 0.12 : -0.12; pos.set([x + s, 0.2, z + s], head * 3); head = (head + 1) % N; trail.geometry.attributes.position.needsUpdate = true; };
+  const floor = (x, z) => here().height?.(x, z) || 0;
+  const light = (x, z) => { const s = head % 2 ? 0.12 : -0.12; pos.set([x + s, floor(x, z) + 0.2, z + s], head * 3); head = (head + 1) % N; trail.geometry.attributes.position.needsUpdate = true; };
   const dot = texture(canvas(32, 32, g => { const a = g.createRadialGradient(16, 16, 0, 16, 16, 16); a.addColorStop(0, '#ffffff'); a.addColorStop(1, '#ffffff00'); g.fillStyle = a; g.fillRect(0, 0, 32, 32); }));
   const trail = new THREE.Points(new THREE.BufferGeometry().setAttribute('position', new THREE.BufferAttribute(pos, 3)), new THREE.PointsMaterial({ map: dot, size: 0.42, color: '#d2e6ff', transparent: true, depthWrite: false, blending: THREE.AdditiveBlending })); trail.frustumCulled = false; scene.add(trail);
   // The white bird he turns into
@@ -51,13 +53,13 @@ export function makeSpirit(scene, onReach, onSay) {
           const stop = path[index];
           if (stop) {
             const dx = stop.at[0] - q.x, dz = stop.at[1] - q.z, d = Math.hypot(dx, dz);
-            if (d > 0.1) { const v = Math.min(d / dt, config.spiritSpeed); q.x += dx / d * v * dt; q.z += dz / d * v * dt; p.speed = v; p.turnTo(Math.atan2(dx, dz), dt * 6); walked += v * dt; if (walked > STEP) { walked = 0; light(q.x, q.z); } }
+            if (d > 0.1 && !(d < 1 && gap < 0.75)) { const v = Math.min(d / dt, config.spiritSpeed); p.speed = v; p.turnTo(walkAround(p, stop.at[0], stop.at[1], v, dt, [you]), dt * 6); walked += v * dt; if (walked > STEP) { walked = 0; light(q.x, q.z); } }
             else if (!stop.start) { index++; const line = first(stop.say, state); if (line && gap < HEARD) onSay(line.text); if (index === path.length) p.root.visible = false; }
             else { p.speed = 0; if (gap < 3) { index++; onReach(stop.start); } }
           } else p.speed = 0;
         } else p.speed = 0;
         p.lookAt = p.speed ? null : you.root.position; if (!p.speed) p.turnTo(Math.atan2(you.root.position.x - q.x, you.root.position.z - q.z), dt * 4);
-        p.update(dt, t); q.y = 0.1 + (still ? 0 : Math.sin(t * 1.8) * 0.05); lamp.intensity = 9 * ghost.uniforms.fade.value;
+        p.update(dt, t); q.y = floor(q.x, q.z) + 0.1 + (still ? 0 : Math.sin(t * 1.8) * 0.05); lamp.intensity = 9 * ghost.uniforms.fade.value;
       }
       trail.material.opacity = still ? 0.9 : 0.8 + Math.sin(t * 2) * 0.15;
     } };

@@ -17,7 +17,7 @@ export const objects = [
   { id: 'breath', name: 'Milo’s white breath', at: [-9.45, 0.9, 0.9], if: [MIDNIGHT, { flag: 'track15', not: true }], look: [{ say: 'It is shaped a little like a bird. I walk around it very carefully.' }] },
 
   // Inside the station
-  { id: 'exit', place: 'station', name: 'Doors to the square', at: [0, 1.7, 18.9], look: [{ say: 'Outside, the rain is still hanging where we left it.' }], use: [{ label: 'Go back out', cue: 'goOutside' }] },
+  { id: 'exit', place: 'station', name: 'Doors to the square', at: [0, 6.3, 47.3], look: [{ say: 'Outside, the rain is still hanging where we left it.' }], use: [{ label: 'Go back out', cue: 'goOutside' }] },
   { id: 'coffee', place: 'station', name: 'Falling coffee', at: [1.15, 1.1, 7.3], look: [{ say: 'It left her hand and never landed. Every drop has the whole hall in it, upside down.' }] },
   { id: 'clock14', place: 'station', name: 'Hall clock', at: [0, 2.4, 0.5], look: [{ say: 'Seven past. The second hand is trembling, like someone holding their breath.' }] },
   { id: 'train14', place: 'station', name: 'Train on track 14', at: [4.4, 1.5, -2.5], look: [{ say: 'It never finished arriving. In the window, a man is stopped in the middle of a yawn.' }] },

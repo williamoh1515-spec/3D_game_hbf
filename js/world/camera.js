@@ -4,17 +4,17 @@ import { config } from '../config.js';
 import { input } from '../core/input.js';
 
 // A shot is a name from SHOTS, or the id of a person for a portrait.
-export function makeCamera(getSolids, cast) {
+export function makeCamera(here, cast) {
   const cam = new THREE.PerspectiveCamera(50, 1, 0.1, 400), state = { yaw: 0, pitch: 0.16, dist: config.cameraDistance, quiet: 9 };
   const look = new THREE.Vector3(), want = new THREE.Vector3(), a = new THREE.Vector3(), b = new THREE.Vector3(), still = matchMedia('(prefers-reduced-motion: reduce)').matches; let shot = null, shotAt = 0;
-  const inside = (x, z) => getSolids().some(s => !s.r && x > s.x0 - 0.2 && x < s.x1 + 0.2 && z > s.z0 - 0.2 && z < s.z1 + 0.2);
+  const inside = (x, z) => here().solids.some(s => !s.r && x > s.x0 - 0.2 && x < s.x1 + 0.2 && z > s.z0 - 0.2 && z < s.z1 + 0.2);
   const follow = (you, dt) => {
     if (input.lookX || input.lookY) { state.yaw -= input.lookX * config.mouseSpeed; state.pitch = Math.max(-0.12, Math.min(0.75, state.pitch + input.lookY * config.mouseSpeed * 0.7)); state.quiet = 0; } else state.quiet += dt;
     if (you.speed > 0.1 && state.quiet > 1.4 && input.y >= 0) state.yaw -= input.x * dt * 0.9;
     const p = you.root.position, c = Math.cos(state.pitch), sx = Math.sin(state.yaw), sz = Math.cos(state.yaw);
-    look.set(p.x + sz * 0.55, config.cameraHeight, p.z - sx * 0.55); let d = 0.6; while (d < config.cameraDistance && !inside(look.x + sx * c * d, look.z + sz * c * d)) d += 0.12;
+    look.set(p.x + sz * 0.55, p.y + config.cameraHeight, p.z - sx * 0.55); let d = 0.6; while (d < config.cameraDistance && !inside(look.x + sx * c * d, look.z + sz * c * d)) d += 0.12;
     state.dist += (d - state.dist) * Math.min(1, dt * (d < state.dist ? 14 : 3));
-    want.set(look.x + sx * c * state.dist, look.y + Math.sin(state.pitch) * state.dist + 0.1, look.z + sz * c * state.dist); cam.position.lerp(want, shot === null ? 1 : 1); cam.lookAt(look);
+    want.set(look.x + sx * c * state.dist, look.y + Math.sin(state.pitch) * state.dist + 0.1, look.z + sz * c * state.dist); want.y = Math.max(want.y, (here().height?.(want.x, want.z) || 0) + 0.7); cam.position.copy(want); cam.lookAt(look);
     if (cam.fov !== 50) { cam.fov = 50; cam.updateProjectionMatrix(); }
   };
   // Where people's faces are, also when they sit

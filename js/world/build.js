@@ -25,3 +25,15 @@ export function makeBuilder(solids) {
     flush(root) { for (const [m, list] of batches) { const o = new THREE.Mesh(mergeGeometries(list), m); o.castShadow = o.receiveShadow = !(m instanceof THREE.MeshBasicMaterial); root.add(o); } batches.clear(); },
   };
 }
+
+// Small colored things (bread, books, flowers, bolts). Thousands of them cost only three draws.
+// Every call: size, color, position, and turn around the upright axis.
+export function makeBits() {
+  const SHAPES = { box: new THREE.BoxGeometry(1, 1, 1), ball: new THREE.SphereGeometry(0.5, 8, 6), can: new THREE.CylinderGeometry(0.5, 0.5, 1, 9) };
+  const lists = { box: [], ball: [], can: [] }, O = new THREE.Object3D();
+  const adder = shape => (w, h, d, color, x, y, z, ry = 0, rx = 0, rz = 0) => { O.position.set(x, y, z); O.rotation.set(rx, ry, rz, 'YXZ'); O.scale.set(w, h, d); O.updateMatrix(); lists[shape].push([O.matrix.clone(), new THREE.Color(color)]); };
+  return {
+    box: adder('box'), ball: adder('ball'), can: adder('can'),
+    flush(root) { for (const shape in SHAPES) { const list = lists[shape]; if (!list.length) continue; const m = new THREE.InstancedMesh(SHAPES[shape], new THREE.MeshLambertMaterial(), list.length); list.forEach(([matrix, color], i) => { m.setMatrixAt(i, matrix); m.setColorAt(i, color); }); m.castShadow = m.receiveShadow = true; root.add(m); lists[shape] = []; } },
+  };
+}

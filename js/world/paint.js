@@ -1,6 +1,9 @@
 // Painted textures: every surface is brush strokes on a canvas, so the world looks hand made.
 import * as THREE from 'three';
 
+// Computers get pictures with twice the detail. Phones keep the small ones, to save memory.
+const SHARP = matchMedia('(pointer: coarse)').matches ? 1 : 2;
+
 let seed = 7;
 export const rnd = (a = 1, b) => {
   seed = (seed * 16807) % 2147483647;
@@ -11,8 +14,8 @@ export const pick = list => list[Math.floor(rnd(list.length))];
 
 export function canvas(w, h, draw) {
   const c = document.createElement('canvas');
-  c.width = w; c.height = h;
-  draw(c.getContext('2d'), w, h);
+  c.width = w * SHARP; c.height = h * SHARP;
+  const g = c.getContext('2d'); g.scale(SHARP, SHARP); draw(g, w, h);
   return c;
 }
 export function texture(c, repeat = false) {
