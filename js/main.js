@@ -10,6 +10,7 @@ import { runDialogue, applyEffects } from './story/runner.js';
 import { dialogue } from './data/dialogue.js';
 import { objects, goals } from './data/objects.js';
 import { buildWorld } from './world/square.js';
+import { buildNight } from './world/night.js';
 import { buildActors } from './world/actors.js';
 import { movePlayer } from './world/player.js';
 import { makeCamera } from './world/camera.js';
@@ -19,36 +20,37 @@ import { ui } from './ui/hud.js';
 import { sound } from './sound.js';
 
 const $ = id => document.getElementById(id);
-const scene = new THREE.Scene(), W = buildWorld(scene), actors = buildActors(scene), { cast, you } = actors;
-const eye = makeCamera(W.solids), view = makeRenderer($('view'), scene, eye.cam);
+const scene = new THREE.Scene(), W = buildWorld(scene), night = buildNight(scene, W), actors = buildActors(scene), { cast, you } = actors;
+const eye = makeCamera(W.solids, cast), view = makeRenderer($('view'), scene, eye.cam);
 let pace = 'normal', target = null, stride = 0;
 
-// Show the evening that the story has reached.
-function applyEvening() {
-  const s = getState(), later = s.evening === 2, end = later ? s.flags.kalle : null;
-  W.setMood(end || 'arrival'); sound.mood(end || 'arrival'); W.setTime(later ? 19 : 18, later ? 7 : 52);
-  W.lights.visible = W.seat.visible = end === 'call'; W.candles.visible = end === 'back'; W.tape.visible = end === 'police'; W.canopy.scale.set(end === 'police' ? 0.25 : 1, end === 'police' ? 2 : 1, end === 'police' ? 0.25 : 1); W.canopy.position.y = end === 'police' ? 2.1 : 2.65;
-  W.ambulance.position.x = 60; W.ambulance.userData.siren = W.engine.userData.siren = false; W.bottle.visible = !s.flags.bottleTaken;
-  actors.place(s); you.path = null; you.pose = 'stand'; you.root.position.set(0, 0, 10.2); you.root.rotation.y = Math.PI; eye.state.yaw = later ? 0.75 : 0.35; eye.state.pitch = 0.1;
+// Show the part of the night that the story has reached: 1 is before midnight, 2 is seven past.
+function applyPart() {
+  const s = getState(), midnight = s.part === 2, mood = midnight ? 'miracle' : 'night';
+  W.setMood(mood); sound.mood(mood); W.setTime(midnight ? 0 : 23, midnight ? 7 : 58); W.lights.visible = midnight; night.violin.visible = !midnight;
+  W.ambulance.position.x = midnight ? night.GAP + 0.4 : 60; W.ambulance.userData.siren = W.engine.userData.siren = midnight;
+  night.setGap(midnight ? { opened: 1.9, pushed: 0.9 }[s.flags.wall] || 0 : 0, true); actors.place(s);
 }
-const refresh = () => { const s = getState(); ui.goal(first(goals, s).text); ui.bag(s); W.bottle.visible = !s.flags.bottleTaken; };
-onChange(what => { refresh(); if (what.word) { sound.word(); ui.note('New word learned'); } if (what.item) sound.pick(); });
+function arrive() { you.path = null; you.pose = 'stand'; you.root.position.set(0, 0, 10.2); you.root.rotation.y = Math.PI; eye.state.yaw = 0.62; eye.state.pitch = 0.1; }
+const refresh = () => { const s = getState(); ui.goal(first(goals, s).text); ui.bag(s); };
+onChange(what => { refresh(); if (what.word) { sound.word(); ui.note('New word learned'); } });
 
-const cues = makeCues({ W, actors, sound, ui, applyEvening, endGame() { ui.ending(getState()); setMode('end'); } });
+const cues = makeCues({ W, night, actors, sound, ui, applyPart, endGame() { ui.ending(getState()); setMode('end'); } });
 const cue = async name => { if (!cues[name]) return console.warn(`Cue "${name}" is missing`); await cues[name](); };
 
 // Conversations
 async function talk(id, partner) {
-  setMode('dialogue'); ui.hush(); ui.prompt(null);
+  setMode('dialogue'); ui.hush(); $('notes').replaceChildren(); ui.prompt(null);
   const p = partner.root.position, d = Math.max(1.5, Math.hypot(you.root.position.x - p.x, you.root.position.z - p.z)); you.turnTo(Math.atan2(p.x - you.root.position.x, p.z - you.root.position.z), 1); you.lookAt = p; you.speed = 0;
-  if (d > 3.4) console.warn(`${partner.data.id} is far away`);
+  const names = { voice: 'The voice on the phone', story: '' }, nameOf = who => names[who] ?? cast[who]?.data.name ?? who, fill = text => text.replaceAll('[name]', getState().flags.name || 'you');
   await runDialogue(id, dialogue, {
-    shot(n) { const who = cast[n.who] || you; eye.setShot(n.shot || 'close', who === you ? you : who, who === you ? partner : you); },
-    async say(n) { const who = cast[n.who]; if (who) who.talking = true; const name = n.who === 'voice' ? 'Emergency line' : who?.data.name || n.who; if (n.choices) { ui.say(name, n.text); return; } await ui.say(name, n.text); if (who) who.talking = false; },
+    shot(n) { const who = cast[n.who] || you; eye.setShot(n.shot || 'close', who, who === you ? partner : you); },
+    async say(n) { const who = cast[n.who]; if (who) who.talking = true; $('talk').classList.toggle('story', n.who === 'story'); if (n.choices) { ui.say(nameOf(n.who), fill(n.text)); return; } await ui.say(nameOf(n.who), fill(n.text)); if (who) who.talking = false; },
+    count: spec => ui.count(spec, beat => { you.push = 1; sound.beat(); if (beat) { $('talk').classList.remove('story'); ui.line(nameOf(beat.who), beat.text); } }),
     async choose(options, node) { const i = await ui.choose(options, node.timed ? config.choiceSeconds * config.choicePace[pace] : Infinity, node.urgent); for (const c of Object.values(cast)) c.talking = false; return i; },
     cue: async name => { ui.quiet(); await cue(name); }, note: ui.note,
   });
-  ui.quiet(); you.lookAt = null; eye.release(); setMode('explore');
+  ui.quiet(); you.lookAt = null; you.pose = 'stand'; eye.release(); eye.state.yaw = you.root.rotation.y + Math.PI + 0.3; setMode('explore');
 }
 
 // Things and people in reach
@@ -56,7 +58,7 @@ const v = new THREE.Vector3();
 function reachable() {
   const s = getState(), list = [];
   for (const p of Object.values(cast)) if (p !== you && p.root.visible && p.data.talk) { p.head.getWorldPosition(v); list.push({ person: p, name: p.data.name, at: new THREE.Vector3(v.x, v.y + 0.42, v.z), reach: p.data.reach || config.reach }); }
-  for (const o of objects) if (holds(o.if, s)) { const at = new THREE.Vector3(...o.at); if (o.follow) at.copy(W[o.follow].position).y += 0.35; list.push({ object: o, name: o.name, at, reach: config.reach, look: first(o.look, s), use: first(o.use, s) }); }
+  for (const o of objects) if (holds(o.if, s)) { const at = new THREE.Vector3(...o.at); if (o.follow) at.copy((W[o.follow] || night[o.follow]).position).y += 0.35; list.push({ object: o, name: o.name, at, reach: config.reach, look: first(o.look, s), use: first(o.use, s) }); }
   return list;
 }
 function findTarget() {
@@ -74,19 +76,20 @@ function interact(kind) {
   const a = target[kind] || (kind === 'use' ? target.look : null); if (!a) return;
   if (a.say) ui.think(a.say); applyEffects(a); if (a.cue) cue(a.cue);
 }
-onAction('use', () => { const m = getMode(); if (m === 'dialogue') ui.next(); else if (m === 'explore') interact('use'); else if (m === 'title') begin(); });
+onAction('use', () => { const m = getMode(); if (m === 'dialogue') ui.press() || ui.next(); else if (m === 'explore') interact('use'); else if (m === 'title') begin(); });
 onAction('look', () => { if (getMode() === 'explore') interact('look'); });
-onAction('tap', () => { if (getMode() === 'dialogue') ui.next(); });
+onAction('tap', () => { if (getMode() === 'dialogue') ui.press() || ui.next(); });
 onAction('choose', i => { if (getMode() === 'dialogue') ui.pick(i); });
 onAction('pause', togglePause);
 
-function begin() { if (getMode() !== 'title') return; sound.start(); eye.release(); setMode('explore'); ui.think(['Hamburg. I practiced the word on the train. Ham-burg.', 'Nobody told me it would be this loud, or this beautiful.']); }
+function begin() { if (getMode() !== 'title') return; sound.start(); eye.release(); setMode('explore'); ui.think(['Two minutes to midnight. Rain, blue light, red smoke. Everything is happening at the same time.', 'And my cousin’s address is a blue cloud on wet paper.']); }
 onMode(ui.screen);
 $('start').addEventListener('click', begin);
 $('talk').addEventListener('click', e => { if (!e.target.closest('button')) ui.next(); });
 $('pause').addEventListener('click', togglePause); $('resume').addEventListener('click', togglePause);
 $('stay').addEventListener('click', () => setMode('explore'));
-$('again').addEventListener('click', () => { resetState(); applyEvening(); eye.setShot('title'); setMode('title'); });
+$('again').addEventListener('click', () => { resetState(); applyPart(); arrive(); eye.setShot('title'); setMode('title'); });
+$('pulse').addEventListener('click', e => { e.stopPropagation(); ui.press(); });
 $('pace').addEventListener('change', e => { pace = e.target.value; }); $('quality').addEventListener('change', e => view.setQuality(e.target.value)); $('sound').addEventListener('change', e => sound.toggle(e.target.checked));
 startInput($('view'), $('stick')); W.onFlap = sound.flap;
 
@@ -95,21 +98,21 @@ function step(dt) {
   if (mode !== 'paused') {
     advance(dt); ui.tickTimer(dt);
     if (mode === 'explore') { movePlayer(you, eye.state.yaw, dt, W.solids, cast); stride += you.speed * dt; if (stride > 0.85) { stride = 0; sound.step(); } } else if (!you.path) you.speed = 0;
-    actors.update(dt, time()); W.tick(dt, time(), you.root.position); eye.update(you, dt, time()); eye.cam.updateMatrixWorld();
+    actors.update(dt, time()); W.tick(dt, time(), you.root.position); night.tick(dt, time()); eye.update(you, dt, time()); eye.cam.updateMatrixWorld();
     if (mode === 'explore') findTarget(); else { ui.dots([]); ui.prompt(null); }
     sound.tick();
   }
 }
-applyEvening(); refresh(); eye.setShot('title'); ui.screen('title'); document.body.classList.add('ready');
+applyPart(); arrive(); refresh(); eye.setShot('title'); ui.screen('title'); document.body.classList.add('ready');
 document.fonts?.load('700 20px "Barlow Condensed"').catch(() => console.warn('Sign lettering uses a fallback font'));
 
 // Keep a running game alive when a new version of the page arrives.
 const hot = window.claude?.hot;
 hot?.snapshot?.(() => ({ state: getState(), started: getMode() !== 'title' }));
-hot?.ready?.(d => { if (d?.started && loadState(d.state)) { applyEvening(); eye.release(); setMode('explore'); } });
+hot?.ready?.(d => { if (d?.started && loadState(d.state)) { applyPart(); arrive(); eye.release(); setMode('explore'); } });
 
 let last = performance.now(), running = true;
 function frame(now) { if (running) { const raw = (now - last) / 1000, dt = Math.min(raw, config.maxFrame); last = now; step(dt); view.render(raw < 0.5 ? raw : 0); } requestAnimationFrame(frame); }
 requestAnimationFrame(frame);
 // For the browser console and the tests: look inside, or step the game by hand.
-window.game = { getState, getMode, step, view, eye, cast, you, W, stop() { running = false; }, go() { running = true; last = performance.now(); }, get target() { return target; } };
+window.game = { getState, getMode, step, view, eye, cast, you, W, night, stop() { running = false; }, go() { running = true; last = performance.now(); }, get target() { return target; } };

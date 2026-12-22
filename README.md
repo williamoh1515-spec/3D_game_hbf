@@ -1,7 +1,7 @@
 # La vie la vrai game
 
 A 3D story game in the browser. You are a young man who has just arrived at Hamburg Hauptbahnhof.
-This is the first mock-up: the square in front of the station, eleven people, one emergency, three outcomes.
+This is the second mock-up: chapter 1 on the square in front of the station (scenes 2 to 5), from the kiosk to the moment the clock stops at 00:07.
 
 ## Run it
 
@@ -18,10 +18,13 @@ Then open http://localhost:8000. After you change a file, reload the page.
 |---|---|
 | What people say, and the choices | `js/data/dialogue.js` |
 | Who is on the square, their clothes and where they stand | `js/data/people.js` |
-| Objects, German words, goals, places on the map | `js/data/objects.js` |
+| Objects, German words, goals, the summary at the end | `js/data/objects.js` |
 | Time to answer, walking speed, camera, reach, size of the crowd | `js/config.js` |
-| Light and colors for each evening | `MOODS` at the top of `js/world/square.js` |
+| The cardiac massage: how many presses, how fast, which thoughts | `thirty_count` in `js/data/dialogue.js` |
+| Light and colors before and after midnight | `MOODS` at the top of `js/world/square.js` |
 | Buildings, trees, vehicles | `js/world/square.js` |
+| Football fans, red smoke, bicycles, violin case | `js/world/night.js` |
+| Where the camera stands in a conversation | `SHOTS` in `js/world/camera.js` |
 | How a person looks and moves | `js/world/person.js` |
 | Things the story makes happen, such as the ambulance | `js/world/cues.js` |
 | Menus and text on screen | `index.html`, `style.css`, `js/ui/hud.js` |
@@ -43,5 +46,5 @@ The rules we follow are in `docs/CODE_RULES.md`.
 
 ## Not there yet
 
-No saving, no interior of the station, and the other places on the map are only names.
+No saving, and nothing inside the station: scenes 1 and 6 to 10 of the chapter exist only as text.
 three.js is used under the MIT license, see `vendor/LICENSE`.

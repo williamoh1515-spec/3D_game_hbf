@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <title>La vie la vrai game</title>
-<meta name="claude:search" content="A playable 3D story game mock-up in the browser. You walk in third person across a painted square in front of a big railway station at sunset, talk to people, examine objects, learn German words and make timed choices that change the next evening. Narrative adventure, RPG hub, walking sim.">
+<meta name="claude:search" content="A playable 3D story game mock-up in the browser. You walk in third person across a painted square in front of a big railway station at midnight, talk to people, examine objects, make timed choices, give a cardiac massage in rhythm, and see the clock stop at seven past. Narrative adventure, RPG hub, walking sim.">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@500;700&family=Gochi+Hand&family=Alegreya+Sans:wght@400;500;700&display=swap">
 <link rel="stylesheet" href="style.css">
@@ -22,12 +22,13 @@
   <h2 id="name"></h2><p id="line"></p><span id="more"><kbd>E</kbd> or tap to go on</span>
   <div id="timer"><i></i></div><div id="choices"></div>
 </section>
+<div id="press"><button id="pulse" aria-label="Press"><b id="number">0</b></button><p id="hint"></p></div>
 <section id="title" class="screen">
   <h1>La vie la vrai game</h1>
-  <p>Hamburg Hauptbahnhof, evening. You arrived an hour ago, with one backpack and very few words.</p>
+  <p>Hamburg Hauptbahnhof, two minutes to midnight. You have one backpack, two percent of battery, and very few words.</p>
   <button id="start">Walk outside</button>
-  <ul class="keys"><li><b>Move</b> WASD, ZQSD or arrows, Shift to run</li><li><b>Look around</b> drag the picture</li><li><b>Talk and use</b> E</li><li><b>Examine</b> R</li><li><b>Answer</b> 1 to 4, or click</li></ul>
-  <p class="small">First mock-up. A story about life on the street, with a medical emergency.</p>
+  <ul class="keys"><li><b>Move</b> WASD, ZQSD or arrows, Shift to run</li><li><b>Look around</b> drag the picture</li><li><b>Talk and use</b> E</li><li><b>Examine</b> R</li><li><b>Answer</b> 1 to 4, or click</li><li><b>Massage</b> Space, E or click, in rhythm</li></ul>
+  <p class="small">Second mock-up, chapter 1 on the square. A story about life on the street, with a medical emergency.</p>
 </section>
 <section id="menu" class="screen">
   <h2>Paused</h2>
@@ -37,10 +38,10 @@
   <button id="resume">Go on</button>
 </section>
 <section id="end" class="screen">
-  <h2>Where to now?</h2>
+  <h2>To be continued, inside</h2>
+  <p>Behind the doors, a woman is washing the clock, and an officer has a violin case on his counter.</p>
   <ul id="recap"></ul>
-  <ul id="places"></ul>
-  <p class="small">These places are not built yet. From here, the station opens onto the rest of the game.</p>
+  <p class="small">The station hall, the police station and track fifteen are not built in 3D yet.</p>
   <div class="row"><button id="again">Start again, choose differently</button><button id="stay" class="plain">Stay on the square</button></div>
 </section>
 <div id="fade"></div>

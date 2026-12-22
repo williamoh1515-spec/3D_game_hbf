@@ -1,36 +1,41 @@
 // Things you can examine and use. at: [x, height, z].
 // look and use are lists: the first entry whose condition holds is shown.
-// Effects: set (flags), learn (a word), give / take (items), start (a conversation), cue (something in the world).
-const E2 = { evening: 2 }, was = kalle => [E2, { flag: 'kalle', is: kalle }];
+// Effects: set (flags), learn (a word), start (a conversation), cue (something in the world).
+const MIDNIGHT = { part: 2 }, scream = { flag: 'scream' };
 
 export const objects = [
-  { id: 'door', name: 'Station doors', at: [0, 1.7, 13.4], look: [{ if: { word: 'ausgang' }, say: 'Ausgang. The way out. From this side it is the way in.' }, { say: ['Ausgang. Every sign in the hall said it, so I followed the word until I felt air.', 'It means exit. My first German word, and it is a door.'], learn: 'ausgang' }] },
-  { id: 'pillar', name: 'Red pillar', at: [4.6, 1.7, 0.6], look: [{ if: { word: 'notruf' }, say: 'Notruf, 112. Not, need. Ruf, call. A need that calls.' }, { say: ['Notruf. One, one, two. Under it, small print: say where you are, and what happened.', 'Hauptbahnhof. Ein Mensch. Hilfe. I say it quietly, three times, like a song.'], learn: 'notruf' }] },
-  { id: 'map', name: 'City map', at: [-3.4, 1.8, 3.4], look: [{ if: { word: 'stadtplan' }, say: 'You are here. The red dot is so sure of itself.' }, { say: ['Stadtplan. A plan of the city. All lines meet in one red dot, and the dot says: you are here.', 'Good. One of us knows.'], learn: 'stadtplan' }],
-    use: [{ if: E2, label: 'Choose where to go', cue: 'openMap' }] },
-  { id: 'bottle', name: 'Empty bottle', at: [2.2, 0.75, -8.8], if: { flag: 'bottleTaken', not: true }, look: [{ say: 'An empty bottle, standing up very straight. Someone left it here on purpose.' }], use: [{ label: 'Take it', give: 'bottle', set: { bottleTaken: true }, say: 'It might be worth something. Things here often are, if you know the word.' }] },
-  { id: 'ball', name: 'Football', follow: 'ball', at: [8.3, 0.5, -6.6], look: [{ say: 'Teal dots, half flat. The same ball as at home. Exactly the same.' }], use: [{ label: 'Kick it', cue: 'kickBall' }] },
-  { id: 'guitar', name: 'Guitar', at: [-10.2, 1.1, -4.1], look: [{ if: was('police'), say: 'She left it behind. Nobody leaves a guitar behind unless they had to run.' }, { say: 'Four strings left out of six. Somebody has tuned the rest around the gap.' }], use: [{ label: 'Play a little', cue: 'strum' }] },
-  { id: 'cart', name: 'Shopping cart', at: [-16.3, 1.3, -1.2], look: [{ say: 'A whole home on four wheels. Everything in it is folded.' }] },
-  { id: 'flowers', name: 'Flowers', at: [-14.6, 1, 7.6], look: [{ say: 'Orange, pink, yellow, in the middle of all this concrete. My mother would ask the price and then not buy them.' }] },
-  { id: 'plinth', name: 'Empty pedestal', at: [-12.6, 1.6, -4], if: { flag: 'kalle', is: 'back', not: true }, look: [{ say: 'The statue is gone. The people on the steps stayed.' }] },
-  { id: 'crate', name: 'Orange crate', at: [-11.9, 0.7, -3.9], if: was('call'), look: [{ say: ['A crate that was not here yesterday. Someone has written NEU on it.', 'New. It takes me a moment. It is my chair.'], learn: 'neu', set: { sawTrace: true } }] },
-  { id: 'tape', name: 'Barrier tape', at: [-10.4, 1.2, -2.2], if: was('police'), look: [{ say: ['Red and white tape around nothing. Blankets, a parasol, no people.', 'I asked for help, and help came with a broom.'], set: { sawTrace: true } }] },
-  { id: 'candles', name: 'Candles', at: [-14.6, 0.9, -3.3], if: was('back'), look: [{ say: ['Twenty-two candles. I count them twice, in my own language.', 'I was four steps away. I counted those too.'], set: { sawTrace: true } }] },
+  { id: 'sign', name: 'Yellow sign', at: [-5.6, 2.1, 9.2], look: [{ if: { word: 'platz' }, say: 'Platz. Space. Get out of the way. Useful.' }, { say: ['RETTUNGSWEG. PLATZ MACHEN! A drawing of a crowd splitting in two to let a vehicle through.', 'Platz. Space. Get out of the way. I copy it into my notebook. Useful.'], learn: 'platz' }] },
+  { id: 'door', name: 'Station doors', at: [0, 1.7, 13.4], look: [{ if: MIDNIGHT, say: 'Behind the glass, one light is moving. Somebody is washing the clock.' }, { if: { word: 'ausgang' }, say: 'Ausgang. The way out. From this side it is the way in.' }, { say: 'Ausgang. Every sign in the hall said it, so I followed the word until I felt air.', learn: 'ausgang' }],
+    use: [{ if: [MIDNIGHT, { flag: 'track15' }], label: 'Go inside', cue: 'goInside' }] },
+  { id: 'pillar', name: 'Red pillar', at: [4.6, 1.7, 0.6], look: [{ if: { word: 'notruf' }, say: 'Notruf, 112. Not, need. Ruf, call. A need that calls.' }, { say: 'Notruf. One, one, two. Under it, small print: say where you are, and what happened.', learn: 'notruf' }] },
+  { id: 'map', name: 'City map', at: [-3.4, 1.8, 3.4], look: [{ say: ['You are here. It says so, with a red dot.', 'I put my finger on it. First time today I’ve been sure of anything.'], learn: 'stadtplan' }] },
+  { id: 'cup', name: 'Paper cup', at: [6, 0.4, 8.8], look: [{ say: 'Eleven cents and a button. I haven’t given him anything yet.' }] },
+  { id: 'violin', name: 'Violin case', follow: 'violin', at: [-10.55, 0.4, -0.35], if: [scream, { part: 2, not: true }], look: [{ say: 'Black and scuffed, tied shut with a red scarf. She has let go of it to hold his hand.' }] },
+  { id: 'guitar', name: 'Guitar', at: [-10.2, 1.1, -4.1], look: [{ say: 'Four strings left out of six. Somebody has tuned the rest around the gap.' }], use: [{ label: 'Play a little', cue: 'strum' }] },
+  { id: 'ball', name: 'Football', follow: 'ball', at: [8.3, 0.5, -6.6], look: [{ say: 'Half flat. The same ball as at home. Exactly the same.' }], use: [{ if: { part: 1 }, label: 'Kick it', cue: 'kickBall' }] },
+  { id: 'rain', name: 'Frozen rain', at: [-4.6, 1.5, -2.6], if: MIDNIGHT, look: [{ say: 'I can move the drops with a finger. I push three together. They become one, and stay there.' }] },
+  { id: 'breath', name: 'Milo’s white breath', at: [-9.45, 0.9, 0.9], if: MIDNIGHT, look: [{ say: 'It is shaped a little like a bird. I walk around it very carefully.' }] },
 ];
 
-export const words = {
-  ausgang: ['Ausgang', 'exit'], notruf: ['Notruf', 'emergency call'], stadtplan: ['Stadtplan', 'city map'], pfand: ['Pfand', 'bottle deposit'],
-  wache: ['Wache', 'police station'], zusammen: ['Zusammen', 'together'], neu: ['Neu', 'new'],
-};
-export const items = { bottle: 'Empty bottle', tea: 'Hot tea' };
+export const words = { platz: ['Platz', 'space, make way'], ausgang: ['Ausgang', 'exit'], notruf: ['Notruf', 'emergency call'], stadtplan: ['Stadtplan', 'city map'], wache: ['Wache', 'police station'] };
 
 // The line in the corner. The first one that holds is shown.
 export const goals = [
-  { if: [E2, { flag: 'sawTrace', not: true }], text: 'The next evening. Go and see what happened to the steps on the left.' },
-  { if: [E2, { flag: 'monaLater', not: true }], text: 'Find Mona.' },
-  { if: E2, text: 'Go to the city map when you are ready to move on.' },
-  { if: { flag: 'metSomeone', not: true }, text: 'You have just arrived. Look around the square and talk to people.' },
-  { text: 'Look around, or talk to the woman in the red coat under the patched parasol.' },
+  { if: [MIDNIGHT, { flag: 'track15' }], text: 'It is 00:07 everywhere. Look around, then go through the station doors.' },
+  { if: MIDNIGHT, text: 'It is 00:07, and it stays 00:07. Talk to Elster.' },
+  { if: scream, text: 'Somebody is screaming a name, between the two bicycles. Go to her.' },
+  { text: 'Your first night. One kiosk still has a lamp burning, on the left. Go and ask.' },
 ];
-export const places = [['Reeperbahn', 'Neon, music, and a night that never closes.'], ['Landungsbrücken', 'The harbor. Ships that go home for other people.'], ['Speicherstadt', 'Red brick, dark water, a thousand locked doors.'], ['Steindamm', 'Ten languages on one street. One of them is yours.']];
+
+// What the end page says you did. Every line whose condition holds is shown.
+export const recap = [
+  { if: { flag: 'milo', is: 'called' }, text: 'You used your last two percent of battery on Milo.' },
+  { if: { flag: 'milo', is: 'police' }, text: 'You ran towards the police, and brought them to the square.' },
+  { if: { flag: 'milo', is: 'stayed' }, text: 'You put your hands on him when nobody else would.' },
+  { if: { flag: 'milo', is: 'froze' }, text: 'You watched. Elster remembers that.' },
+  { if: { flag: 'cpr', is: 'yes' }, text: 'You counted until thirty, and then again.' },
+  { if: { flag: 'cpr', is: 'no' }, text: 'Sommer’s arms had to last.' },
+  { if: { flag: 'wall', is: 'opened' }, text: 'The red wall opened, and Kalle woke up at seven past.' },
+  { if: { flag: 'wall', is: 'pushed' }, text: 'You made a gap with your own face.' },
+  { if: { flag: 'wall', is: 'alone' }, text: 'Derya went in alone.' },
+];

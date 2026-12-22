@@ -1,21 +1,20 @@
 // Plays a conversation from data/dialogue.js: line, choice, effect, next line.
-import { getState, setFlag, learnWord, giveItem, takeItem } from '../core/state.js';
+import { getState, setFlag, learnWord } from '../core/state.js';
 import { first, openChoices } from './rules.js';
 
 export function applyEffects(e) {
   for (const [k, v] of Object.entries(e.set || {})) setFlag(k, v);
   if (e.learn) learnWord(e.learn);
-  if (e.take) takeItem(e.take);
-  if (e.give) giveItem(e.give);
 }
-// stage shows things: say(node), choose(choices, node), cue(name), shot(node)
+// stage shows things: say(node), choose(choices, node), cue(name), shot(node), count(spec)
 export async function runDialogue(id, nodes, stage) {
   while (id) {
     const node = nodes[id];
     if (!node) { console.warn(`Dialogue line "${id}" is missing`); await stage.say({ who: 'you', text: `[${id}]` }); return; }
     applyEffects(node);
     stage.shot(node);
-    if (node.cue) await stage.cue(node.cue);
+    if (node.cue) { await stage.cue(node.cue); stage.shot(node); }
+    if (node.count) await stage.count(node.count);
     if (node.text) await stage.say(node);
     if (node.choices) {
       const options = openChoices(node, getState());

@@ -1,6 +1,6 @@
 // All sound is made in the browser: plucked strings, the hum of the square, steps and signals.
-let ctx, master, room, on = true, mood = 'arrival', next = 0, step = 0;
-const CHORDS = { arrival: [[48, 55, 64, 67, 74], [43, 55, 59, 67, 74], [45, 52, 60, 67, 72], [41, 53, 60, 64, 69]], crisis: [[45, 52, 57, 60], [41, 48, 57, 60]], call: [[41, 53, 60, 64, 72], [48, 55, 64, 67, 76], [43, 55, 62, 67, 74], [48, 55, 60, 64, 72]], police: [[45, 52, 60, 64, 71], [43, 50, 59, 62, 66]], back: [[45, 52, 57, 60, 64], [41, 48, 57, 60, 64], [38, 50, 57, 60, 65]] };
+let ctx, master, room, on = true, mood = 'night', next = 0, step = 0;
+const CHORDS = { night: [[45, 52, 60, 64, 71], [41, 53, 60, 64, 69], [38, 50, 57, 62, 65], [40, 52, 59, 64, 67]], crisis: [[45, 52, 57, 60], [41, 48, 57, 60]], miracle: [[41, 53, 60, 64, 72], [48, 55, 64, 67, 76], [43, 55, 62, 67, 74], [48, 55, 60, 64, 72]] };
 const strings = new Map(), hz = n => 440 * 2 ** ((n - 69) / 12);
 function string(n) { // Karplus-Strong: noise going round a short loop sounds like a plucked string
   if (!strings.has(n)) { const r = ctx.sampleRate, len = r * 3, b = ctx.createBuffer(1, len, r), d = b.getChannelData(0), p = Math.round(r / hz(n)); let last = 0; for (let i = 0; i < p; i++) { last = last * 0.5 + (Math.random() * 2 - 1) * 0.5; d[i] = last; } for (let i = p; i < len; i++) d[i] = (d[i - p] + d[i - p + 1]) * 0.498; strings.set(n, b); }
@@ -21,5 +21,9 @@ export const sound = {
   strum: safe(() => { const c = CHORDS[mood][Math.floor(Math.random() * CHORDS[mood].length)]; c.forEach((n, i) => pluck(n + 12, ctx.currentTime + i * 0.05, 0.34)); }),
   step: safe(() => noise(0.09, 0.14, 500 + Math.random() * 300)), thud: safe(() => { noise(0.16, 0.6, 300); tone(90, ctx.currentTime, 0.2, 0.35); }), flap: safe(() => { for (let i = 0; i < 6; i++) setTimeout(() => noise(0.06, 0.12, 1400), i * 60); }),
   low: safe(() => { tone(55, ctx.currentTime, 3.5, 0.4); tone(58, ctx.currentTime, 3.5, 0.25); }), siren: safe(() => { for (let i = 0; i < 6; i++) tone(i % 2 ? 580 : 435, ctx.currentTime + i * 0.55, 0.62, 0.05, 'triangle'); }),
+  scream: safe(() => { const o = tone(720, ctx.currentTime, 0.9, 0.09, 'sawtooth'); o.frequency.linearRampToValueAtTime(980, ctx.currentTime + 0.25); o.frequency.linearRampToValueAtTime(560, ctx.currentTime + 0.9); }),
+  beat: safe(() => { tone(62, ctx.currentTime, 0.18, 0.5); noise(0.06, 0.16, 240); }),
+  // one long violin note, held while the clock stands still
+  hold: safe(() => { for (const f of [659, 661.5, 329.6]) tone(f, ctx.currentTime, 7, 0.035, 'sawtooth'); }),
   word: safe(() => { [72, 76, 79].forEach((n, i) => pluck(n, ctx.currentTime + i * 0.09, 0.2)); }), pick: safe(() => pluck(67, ctx.currentTime, 0.22)),
 };

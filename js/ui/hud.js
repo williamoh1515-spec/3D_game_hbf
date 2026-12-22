@@ -1,10 +1,11 @@
 // Everything drawn over the 3D view: thoughts, dialogue, choices, prompts, words and menus.
 import { act } from '../core/input.js';
-import { wait } from '../core/clock.js';
-import { words, items, places } from '../data/objects.js';
+import { wait, time } from '../core/clock.js';
+import { holds } from '../story/rules.js';
+import { words, recap } from '../data/objects.js';
 
 const $ = id => document.getElementById(id), show = (e, on) => e.classList.toggle('on', on), el = (tag, cls, text) => { const e = document.createElement(tag); if (cls) e.className = cls; if (text) e.textContent = text; return e; };
-let thinking = 0, onward = null, pending = null;
+let thinking = 0, onward = null, pending = null, massage = null;
 
 export const ui = {
   async think(lines) {
@@ -13,8 +14,19 @@ export const ui = {
   hush() { thinking++; show($('thought'), false); },
   note(text) { const n = el('p', 'note', text); $('notes').append(n); wait(4.5).then(() => n.remove()); },
   goal(text) { if ($('goal').textContent !== text) { $('goal').textContent = text; } },
-  bag(state) { $('bag').replaceChildren(...state.items.map(i => el('span', 'item', items[i])), ...state.words.map(w => { const s = el('span', 'word'); s.append(el('b', '', words[w][0]), ' ' + words[w][1]); return s; })); $('count').textContent = `${state.words.length} of ${Object.keys(words).length} words`; },
-  say(name, text) { $('name').textContent = name; $('line').textContent = text; show($('talk'), true); show($('more'), true); return new Promise(done => { onward = done; }); },
+  bag(state) { $('bag').replaceChildren(...state.words.map(w => { const s = el('span', 'word'); s.append(el('b', '', words[w][0]), ' ' + words[w][1]); return s; })); $('count').textContent = `${state.words.length} of ${Object.keys(words).length} words`; },
+  say(name, text) { ui.line(name, text); show($('more'), true); return new Promise(done => { onward = done; }); },
+  // The cardiac massage. Every press counts, so nobody can fail. Sommer only says whether the rhythm is right.
+  count(spec, onPress) {
+    $('pulse').style.setProperty('--beat', 60 / spec.bpm + 's'); $('number').textContent = '0'; $('hint').textContent = spec.start; show($('press'), true); show($('more'), false); $('pulse').focus({ preventScroll: true });
+    return new Promise(done => { massage = { spec, onPress, n: 0, last: 0, gap: 0, done }; });
+  },
+  press() {
+    const m = massage; if (!m) return false; const now = time(), beat = 60 / m.spec.bpm;
+    if (m.last) { m.gap = m.gap ? m.gap * 0.6 + (now - m.last) * 0.4 : now - m.last; if (m.n > 2) $('hint').textContent = m.gap > beat * 1.35 ? m.spec.slow : m.gap < beat * 0.6 ? m.spec.fast : m.spec.good; }
+    m.last = now; m.n++; $('number').textContent = m.n; m.onPress(m.spec.beats.find(b => b.at === m.n)); if (m.n >= m.spec.to) { massage = null; wait(1.4).then(() => { show($('press'), false); m.done(); }); } return true;
+  },
+  line(name, text) { $('name').textContent = name; $('line').textContent = text; show($('talk'), true); show($('more'), false); },
   quiet() { show($('talk'), false); $('choices').replaceChildren(); show($('timer'), false); },
   // Returns the number of the answer, or -1 when time runs out. The time bar is drawn by tickTimer.
   choose(options, seconds, urgent) {
@@ -34,10 +46,5 @@ export const ui = {
   dots(list) { const d = $('dots'); while (d.children.length < list.length) d.append(el('i')); [...d.children].forEach((e, i) => { const p = list[i]; e.style.opacity = p ? p.a : 0; if (p) e.style.transform = `translate(${p.x}px,${p.y}px)`; }); },
   async fade(on, title = '', sub = '') { if (on) $('fade').replaceChildren(el('h2', '', title), el('p', '', sub)); show($('fade'), on); await wait(1.3); },
   screen(mode) { document.body.dataset.mode = mode; },
-  ending(state) {
-    const f = state.flags, list = [
-      { call: 'You called 112. Kalle is alive, and there is an orange crate with your name for now.', police: 'You ran for the police. Kalle is alive, and the court has lost its corner.', back: 'You stepped back. Nobody will tell you how Kalle is.' }[f.kalle],
-      { mona: 'Your tea went to Mona.', tadeusz: 'Your tea went to Tadeusz.' }[f.teaTo] || 'Nobody got your tea.', `You know ${state.words.length} of ${Object.keys(words).length} words.`];
-    $('recap').replaceChildren(...list.map(t => el('li', '', t))); $('places').replaceChildren(...places.map(([n, t]) => { const li = el('li'); li.append(el('b', '', n), el('span', '', t)); return li; }));
-  },
+  ending(state) { $('recap').replaceChildren(...recap.filter(r => holds(r.if, state)).map(r => el('li', '', r.text))); },
 };

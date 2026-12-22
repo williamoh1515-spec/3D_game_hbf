@@ -1,25 +1,28 @@
 // Things the story can make happen in the world. Dialogue and objects call them by name.
 import { wait } from '../core/clock.js';
-import { setEvening, getState } from '../core/state.js';
+import { setPart, getState } from '../core/state.js';
 
-export function makeCues({ W, actors, sound, ui, applyEvening, endGame }) {
+export function makeCues({ W, night, actors, sound, ui, applyPart, endGame }) {
   const { cast, you } = actors;
+  const put = (p, x, z, face, pose = 'stand') => { p.root.visible = true; p.path = null; p.speed = 0; p.beat = 0; p.root.position.set(x, 0, z); p.root.rotation.y = p.face = face; p.pose = pose; };
+  const beside = () => put(you, -7.5, 1.9, -2.3);
   return {
-    async kalleFalls() { const k = cast.kalle; k.pose = 'lie'; k.root.position.set(-14.1, 0, -2.75); k.root.rotation.y = Math.PI / 2; W.setMood('crisis'); sound.mood('crisis'); sound.low(); await wait(0.9); },
-    async helpArrives() {
-      const a = W.ambulance, b = cast.brandt; a.userData.siren = W.engine.userData.siren = true; sound.siren();
-      you.root.position.set(-13, 0, -1.9); you.pose = 'stand'; you.root.rotation.y = -2.4;
-      b.root.position.set(-9.6, 0, -9); b.pose = 'kneel'; b.goTo(-13.9, -2.05, 4.4).then(() => { b.face = b.root.rotation.y = -2.2; });
-      for (let i = 0; i <= 45; i++) { a.position.x = 26 - 33 * (1 - (1 - i / 45) ** 2); await wait(0.05); }
+    async scream() { sound.scream(); actors.place(getState(), ['elster', 'milo']); await wait(0.7); },
+    async runToPolice() { sound.thud(); put(you, 21.45, 2.9, 1.5); put(cast.jonas, 20.5, 1.5, 0.5); await wait(0.3); },
+    async sommerPresses() { put(cast.sommer, -8.95, 1.08, Math.PI, 'press'); cast.sommer.beat = 110; beside(); await wait(0.4); },
+    async kneel() { put(you, -8.95, 1.08, Math.PI, 'press'); put(cast.sommer, -9.75, 1.5, 2.75, 'crouch'); sound.mood('crisis'); sound.low(); await wait(0.5); },
+    async ambulance() { const a = W.ambulance; a.userData.siren = W.engine.userData.siren = true; sound.siren(); for (let i = 0; i <= 40; i++) { a.position.x = 30 - (30 - night.GAP - 0.4) * (1 - (1 - i / 40) ** 2); await wait(0.05); } },
+    async goToKalle() { put(you, -8.35, -7.7, -2.3); await wait(0.3); },
+    async openWall() { night.setGap(1.9); cast.kalle.goTo(-11.6, -8.3, 2).then(() => { cast.kalle.face = 0.9; }); await wait(1.2); },
+    async pushWall() { put(you, night.GAP, -7.4, Math.PI); night.setGap(0.9); you.goTo(night.GAP, -9.4, 1.2); sound.thud(); await wait(1); },
+    async deryaArrives() {
+      const d = cast.derya; put(d, night.GAP, -8.6, 0); beside(); put(cast.sommer, -9.75, 1.5, 2.75, 'crouch');
+      d.goTo(-9.3, -3, 6.5).then(() => d.goTo(-8.7, -0.15, 5)).then(() => { d.pose = 'crouch'; d.face = 0; d.root.rotation.y = 0; }); await wait(1.8);
     },
-    async policeCome() { const y = cast.yildiz; you.root.position.set(17, 0, 0); you.root.rotation.y = 1.5; await wait(0.8); y.root.position.set(-9, 0, 0); y.goTo(-13, -2, 4.6).then(() => { y.face = y.root.rotation.y = -1.8; }); you.root.position.set(-4.6, 0, 1.6); you.goTo(-12, -1.6, 4.6).then(() => { you.root.rotation.y = -2.2; }); },
-    async fanRuns() { const o = cast.olli; you.root.position.set(-9.2, 0, 1.2); you.root.rotation.y = -2.2; o.root.position.set(-6, 0, 0.5); o.pose = 'kneel'; o.goTo(-13.9, -2, 5).then(() => { o.face = o.root.rotation.y = -2.2; }); await wait(1.2); },
-    async nextEvening() {
-      await ui.fade(true, 'The next evening', { call: 'You slept on a bench with your shoes under your head.', police: 'You slept four streets away.', back: 'You did not sleep.' }[getState().flags.kalle]);
-      await wait(3); setEvening(2); applyEvening(); await wait(0.4); await ui.fade(false);
-    },
+    async clockStops() { sound.hold(); W.setTime(0, 7); await wait(0.6); },
+    async miracle() { setPart(2); applyPart(); put(you, -9, 2.1, -2.4); await wait(0.8); },
     kickBall() { const b = W.ball.position, p = you.root.position, d = Math.hypot(b.x - p.x, b.z - p.z) || 1; W.ballV.set((b.x - p.x) / d * 7.5, 3, (b.z - p.z) / d * 7.5); sound.thud(); },
     strum() { sound.strum(); },
-    openMap() { endGame(); },
+    goInside() { endGame(); },
   };
 }

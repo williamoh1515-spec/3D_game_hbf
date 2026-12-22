@@ -9,17 +9,19 @@ function cloth(color) {
   const c = new THREE.Color(color), l = c.clone().offsetHSL(0.02, 0.05, 0.09), d = c.clone().offsetHSL(-0.03, 0, -0.09);
   const m = new THREE.MeshLambertMaterial({ map: painted(color, ['#' + l.getHexString(), '#' + d.getHexString()], { size: 128, n: 200, len: 40, wid: 8, dir: 1.4 }) });
   m.onBeforeCompile = s => { s.fragmentShader = s.fragmentShader.replace('#include <opaque_fragment>', 'outgoingLight += vec3(1.,.62,.42) * pow(1. - abs(dot(normalize(normal), normalize(vViewPosition))), 3.) * .2;\n#include <opaque_fragment>'); };
-  cache.set(color, m); return m;
+  m.userData.base = c; cache.set(color, m); return m;
 }
-const G = {
-  ball: new THREE.SphereGeometry(1, 20, 16), cap: new THREE.SphereGeometry(1, 20, 12, 0, 6.3, 0, 1.75), limb: new THREE.CapsuleGeometry(1, 1, 5, 12), box: new THREE.BoxGeometry(1, 1, 1), ring: new THREE.TorusGeometry(1, 0.34, 8, 20), cyl: new THREE.CylinderGeometry(1, 1, 1, 18),
-  torso: new THREE.LatheGeometry([[0.001, -0.06], [0.17, -0.05], [0.185, 0.06], [0.17, 0.2], [0.195, 0.38], [0.18, 0.47], [0.1, 0.53], [0.055, 0.56]].map(p => new THREE.Vector2(...p)), 20),
-  skirt: new THREE.LatheGeometry([[0.27, -0.42], [0.22, -0.15], [0.185, 0.08]].map(p => new THREE.Vector2(...p)), 20),
-};
+// Shapes everybody is made of. People in a crowd get the coarse version.
+const shapes = k => ({
+  ball: new THREE.SphereGeometry(1, 20 / k, 16 / k), cap: new THREE.SphereGeometry(1, 20 / k, 12 / k, 0, 6.3, 0, 1.75), limb: new THREE.CapsuleGeometry(1, 1, Math.ceil(5 / k), 12 / k), box: new THREE.BoxGeometry(1, 1, 1), ring: new THREE.TorusGeometry(1, 0.34, 8 / k, 20 / k), cyl: new THREE.CylinderGeometry(1, 1, 1, 18 / k),
+  torso: new THREE.LatheGeometry([[0.001, -0.06], [0.17, -0.05], [0.185, 0.06], [0.17, 0.2], [0.195, 0.38], [0.18, 0.47], [0.1, 0.53], [0.055, 0.56]].map(p => new THREE.Vector2(...p)), 20 / k),
+  skirt: new THREE.LatheGeometry([[0.27, -0.42], [0.22, -0.15], [0.185, 0.08]].map(p => new THREE.Vector2(...p)), 20 / k),
+});
+const FULL = shapes(1), COARSE = shapes(2);
 const eyeM = new THREE.MeshBasicMaterial({ color: '#2b2036' }), lipM = new THREE.MeshLambertMaterial({ color: '#9c4a4e' }), whiteM = new THREE.MeshBasicMaterial({ color: '#fff3e6' });
 
 export function makePerson(b, simple = false) {
-  const root = new THREE.Group(), body = new THREE.Group(); root.add(body);
+  const G = simple ? COARSE : FULL, root = new THREE.Group(), body = new THREE.Group(); root.add(body);
   const part = (geo, m, x, y, z, sx, sy = sx, sz = sx, parent = body) => { const o = new THREE.Mesh(geo, m); o.position.set(x, y, z); o.scale.set(sx, sy, sz); o.castShadow = !simple; parent.add(o); return o; };
   const joint = (x, y, z, parent) => { const g = new THREE.Group(); g.position.set(x, y, z); parent.add(g); return g; };
   const skin = cloth(b.skin), coat = cloth(b.coat), legs = cloth(b.legs), shoes = cloth(b.shoes), hair = cloth(b.hair);
@@ -29,6 +31,7 @@ export function makePerson(b, simple = false) {
 
   if (b.apron) part(G.box, cloth(b.apron), 0, 0.16, 0.12, 0.26, 0.42, 0.04, chest);
   if (b.stripes) for (const y of [0.12, 0.3]) part(G.cyl, new THREE.MeshLambertMaterial({ color: b.stripes, emissive: b.stripes, emissiveIntensity: 0.3 }), 0, y, 0, 0.197, 0.035, 0.143, chest);
+  if (b.button) part(G.ball, new THREE.MeshBasicMaterial({ color: '#f4f6ff' }), 0, 0.3, 0.13, 0.022, 0.022, 0.012, chest);
   if (b.badge) part(G.box, whiteM, 0.09, 0.37, 0.13, 0.06, 0.03, 0.02, chest);
   if (b.pack) { part(G.box, cloth(b.pack), 0, 0.27, -0.21, 0.3, 0.4, 0.17, chest); part(G.box, cloth('#f08a5d'), 0, 0.19, -0.31, 0.2, 0.17, 0.06, chest); for (const s of [-1, 1]) part(G.box, cloth(b.pack), s * 0.11, 0.33, 0.112, 0.035, 0.3, 0.03, chest); }
   part(G.limb, skin, 0, 0.56, 0, 0.05, 0.05, 0.05, chest);
@@ -56,13 +59,15 @@ export function makePerson(b, simple = false) {
   const legL = limb(0.085, 0, hips, legs, legs, 0.077, 0.43, 0.43, true), legR = limb(-0.085, 0, hips, legs, legs, 0.077, 0.43, 0.43, true);
   const armL = limb(0.19, 0.425, chest, coat, coat, 0.054, 0.27, 0.24), armR = limb(-0.19, 0.425, chest, coat, coat, 0.054, 0.27, 0.24);
 
-  const p = { root, head, pose: 'stand', speed: 0, talking: false, phase: Math.random() * 6, lookAt: null, path: null };
+  const p = { root, head, pose: 'stand', speed: 0, talking: false, phase: Math.random() * 6, lookAt: null, path: null, push: 0, beat: 0 };
   const target = { hy: 0.9, tilt: 0, chest: 0, chestZ: 0, legL: 0, legR: 0, kL: 0, kR: 0, aL: 0, aR: 0, eL: 0, eR: 0, aLz: 0.09, aRz: 0.09, headX: 0 }, cur = { ...target };
   const POSES = {
     stand: {}, doze: { hy: 0.42, legL: -1.35, legR: -1.45, kL: 1.3, kR: 1.4, chest: 0.42, chestZ: 0.12, headX: 0.5, aL: -0.55, aR: -0.5, eL: -0.6, eR: -0.7 },
     sit: { hy: 0.5, legL: -1.5, legR: -1.42, kL: 1.5, kR: 1.35, chest: 0.14, aL: -0.55, aR: -0.6, eL: -0.75, eR: -0.65 },
     ground: { hy: 0.13, legL: -2, legR: -1.85, kL: 2.1, kR: 1.75, chest: 0.12, aL: -0.9, aR: -1.05, eL: -0.6, eR: -0.7 },
     kneel: { hy: 0.5, legL: -1.5, legR: 0.12, kL: 1.5, kR: 1.55, chest: 0.6, aL: -0.9, aR: -0.95, eL: -0.35, eR: -0.35, headX: 0.25 },
+    crouch: { hy: 0.5, legL: -1.5, legR: 0.12, kL: 1.5, kR: 1.55, chest: 0.22, aL: -0.7, aR: -0.75, eL: -0.6, eR: -0.6, headX: 0.02 },
+    press: { hy: 0.5, legL: 0.05, legR: -0.05, kL: 1.52, kR: 1.52, chest: 0.72, aL: -0.78, aR: -0.78, aLz: -0.24, aRz: -0.24, eL: 0, eR: 0, headX: 0.15 },
     lie: { hy: 0.9, tilt: 1, aL: 0.1, aR: -0.1, aLz: 0.5, aRz: 0.35, legR: -0.12 }, cheer: { aLz: 2.6, aRz: 2.7, eL: -0.2, eR: -0.2 },
   };
   p.goTo = (x, z, speed = 1.4) => new Promise(done => { p.path = { x, z, speed, done }; });
@@ -72,16 +77,20 @@ export function makePerson(b, simple = false) {
     Object.assign(target, { hy: 0.9, tilt: 0, chest: 0, chestZ: 0, legL: 0, legR: 0, kL: 0, kR: 0, aL: 0, aR: 0, eL: -0.12, eR: -0.12, aLz: 0.09, aRz: 0.09, headX: 0 }, POSES[p.pose]);
     const moving = p.speed > 0.1, breath = Math.sin(t * 1.7 + p.phase);
     if (moving) { p.phase += dt * p.speed * 2.75; const s = Math.sin(p.phase), a = Math.min(0.32 + p.speed * 0.13, 0.95), run = p.speed > 3.6; Object.assign(target, { legL: -s * a, legR: s * a, kL: Math.max(0, Math.cos(p.phase)) * a * 1.5 + 0.06, kR: Math.max(0, -Math.cos(p.phase)) * a * 1.5 + 0.06, aL: s * a * 0.75, aR: -s * a * 0.75, eL: run ? -1.3 : -0.3, eR: run ? -1.3 : -0.3, chest: run ? 0.2 : 0.05, hy: 0.89 + Math.abs(s) * 0.025 }); }
+    else if (p.pose === 'press') { // one press on the chest: down fast, up again
+      if (p.beat && Math.floor(t * p.beat / 60) !== Math.floor((t - dt) * p.beat / 60)) p.push = 1;
+      p.push = Math.max(0, p.push - dt * 4.2); target.chest += p.push * 0.13; target.aL -= p.push * 0.13; target.aR -= p.push * 0.13; target.hy -= p.push * 0.035; }
     else if (p.pose === 'cheer') { target.aLz += Math.sin(t * 5 + p.phase) * 0.25; target.aRz += Math.cos(t * 5 + p.phase) * 0.25; target.hy += Math.abs(Math.sin(t * 5 + p.phase)) * 0.06; }
-    else if (p.talking && p.pose !== 'lie') { target.aR -= 0.35 + Math.sin(t * 2.3) * 0.25; target.eR -= 0.75 + Math.sin(t * 3.1) * 0.3; target.headX += Math.sin(t * 2.7) * 0.05; }
-    const k = Math.min(1, dt * (moving ? 18 : 7)); for (const n in target) cur[n] += (target[n] - cur[n]) * k;
+    else if (p.talking && p.pose !== 'lie' && p.pose !== 'press') { target.aR -= 0.35 + Math.sin(t * 2.3) * 0.25; target.eR -= 0.75 + Math.sin(t * 3.1) * 0.3; target.headX += Math.sin(t * 2.7) * 0.05; }
+    const k = Math.min(1, dt * (moving || p.pose === 'press' ? 18 : 7)); for (const n in target) cur[n] += (target[n] - cur[n]) * k;
     hips.position.y = cur.hy; body.rotation.x = -cur.tilt * Math.PI / 2; body.position.y = cur.tilt * 0.14;
     chest.rotation.set(cur.chest + breath * 0.012, 0, cur.chestZ); legL.a.rotation.x = cur.legL; legR.a.rotation.x = cur.legR; legL.k.rotation.x = cur.kL; legR.k.rotation.x = cur.kR;
     armL.a.rotation.set(cur.aL, 0, cur.aLz); armR.a.rotation.set(cur.aR, 0, -cur.aRz); armL.k.rotation.x = cur.eL; armR.k.rotation.x = cur.eR;
     let yaw = 0; if (p.lookAt && cur.tilt < 0.5) { yaw = Math.atan2(p.lookAt.x - root.position.x, p.lookAt.z - root.position.z) - root.rotation.y; yaw = Math.atan2(Math.sin(yaw), Math.cos(yaw)); yaw = Math.max(-1, Math.min(1, yaw)); }
     head.rotation.y += (yaw - head.rotation.y) * Math.min(1, dt * 5); head.rotation.x = cur.headX;
-    if (!simple) { const shut = p.pose === 'lie' || p.pose === 'doze' || (t + p.phase * 3) % 4.1 < 0.12; for (const e of lids) e.scale.y = shut ? 0.003 : 0.019; mouth.scale.y = p.talking ? 0.008 + Math.abs(Math.sin(t * 13) * Math.sin(t * 5.3)) * 0.016 : 0.007; }
+    if (!simple) { const shut = p.pose === 'lie' || p.pose === 'doze' || p.pose === 'cheer' || (t + p.phase * 3) % 4.1 < 0.12; for (const e of lids) e.scale.y = shut ? 0.003 : 0.019; mouth.scale.y = p.talking ? 0.008 + Math.abs(Math.sin(t * 13) * Math.sin(t * 5.3)) * 0.016 : 0.007; }
   };
+  p.snap = () => { for (let i = 0; i < 40; i++) p.update(0.1, i * 0.1); };
   p.turnTo = (a, k) => { const d = a - root.rotation.y; root.rotation.y += Math.atan2(Math.sin(d), Math.cos(d)) * Math.min(1, k); };
   return p;
 }
